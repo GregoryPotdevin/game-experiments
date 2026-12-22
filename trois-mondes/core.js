@@ -1,4 +1,3 @@
-if(typeof require!=='undefined'&&typeof CITY==='undefined')globalThis.CITY=require('./city.js').CITY;
 // Règles du jeu, sans affichage : monde, sac, vente, arbre. Tourne aussi dans Node pour le robot testeur.
 const TOTAL=8.2e9, RING=[[.02,.24],[.05,.36],[.1,.48],[.18,.62],[.26,.72],[.36,.82],[.46,.9],[.56,.95]];
 const COUNT=[1800,900,480,260,140,80,45,28];
@@ -20,7 +19,7 @@ class Core{
   this.ev=[];this.cur=null;this.acc=0;this.fin=false;this.dig?this.soil():this.targets();this.loot(o.loot||12);this.calc()}
  rnd(){this.seed=(this.seed*16807)%2147483647;return this.seed/2147483647}
  // --- monde fait d'objets
- targets(){if(this.id==='alien')return CITY.layout(this,COUNT,TOTAL);this.G=40;this.grid=new Map;const T=this.T=[],R=this.R,sz=this.size=this.id==='fourmi'?[.5,.7,1.1,2,3.4,7,15,34]:[.6,2.2,5,9,16,10,22,46],hash=this.key;
+ targets(){this.G=40;this.grid=new Map;const T=this.T=[],R=this.R,sz=this.size=this.id==='fourmi'?[.5,.7,1.1,2,3.4,7,15,34]:[.6,2.2,5,9,16,10,22,46],hash=this.key;
   const towns=this.towns=[];for(let i=0;i<16;i++){const a=i*2.4+.5,r=R*(.14+.76*Math.sqrt(i/15));towns.push([Math.cos(a)*r,Math.sin(a)*r,40+i*7])}
   let rest=TOTAL;for(let t=0;t<7;t++)rest-=COUNT[t]*16**t;
   for(let t=7;t>=0;t--)for(let i=0;i<COUNT[t];i++){let x,z,ok=0;for(let q=0;q<60&&!ok;q++){
@@ -43,7 +42,7 @@ class Core{
  cell(x,z){const a=Math.floor(x/this.S+this.N/2),b=Math.floor(z/this.S+this.N/2);return a<0||b<0||a>=this.N||b>=this.N?-1:b*this.N+a}
  dep(i){return this.L[i]>7?40:(this.L[i]+1-this.F[i])*5}
  loot(n){this.tr=[];for(let i=0;i<n;i++){const a=i*2.39996+1,r=this.R*(.09+.8*(i/(n-1))**.8);const o={i,x:Math.cos(a)*r,z:Math.sin(a)*r,on:1,layer:Math.min(6,Math.floor(i*.6))};
-   if(this.sg){const h=CITY.resolve(this,o.x,o.z,1.6);o.x=h.x;o.z=h.z}else if(!this.dig)for(let q=0;q<30&&this.near(o.x,o.z,60,t=>t.t>1&&Math.hypot(t.x-o.x,t.z-o.z)<t.r+3);q++){o.x+=(this.rnd()-.5)*40;o.z+=(this.rnd()-.5)*40}this.tr.push(o)}}
+   if(!this.dig)for(let q=0;q<30&&this.near(o.x,o.z,60,t=>t.t>1&&Math.hypot(t.x-o.x,t.z-o.z)<t.r+3);q++){o.x+=(this.rnd()-.5)*40;o.z+=(this.rnd()-.5)*40}this.tr.push(o)}}
  seen(o){return o.on&&(!this.dig||this.dep(this.cell(o.x,o.z))>=o.layer*5+1.5)}
  // --- valeurs
  val(k,l=this.lv[k],p=this.pk[k]){const s=SK[k];if(k==='help'&&!l)return 0;return s.b*s.k**l*(k==='range'||k==='speed'?1.2:2)**p}
@@ -61,8 +60,8 @@ class Core{
  buy(k){if(!this.can(k))return false;if(k==='str'){this.money-=this.strCost();this.str++}else{this.money-=this.cost(k);this.lv[k]++}this.calc();return true}
  buyP(k,i){if(!this.canP(k,i))return false;this.money-=this.pcost(k,i);this.pk[k]++;this.calc();return true}
  // --- un pas de temps
- step(dt,mx,mz,boost=0){this.time+=dt;const l=Math.hypot(mx,mz);if(l>.01){const v=this.speed*dt*Math.min(1,l)/l;if(this.sg)CITY.move(this,mx*v,mz*v);else{this.x+=mx*v;this.z+=mz*v;const d=Math.hypot(this.x,this.z);if(d>this.R*1.02){this.x*=this.R*1.02/d;this.z*=this.R*1.02/d}
-   if(!this.dig)this.near(this.x,this.z,48,o=>{if(o.t>2){const a=this.x-o.x,b=this.z-o.z,e=Math.hypot(a,b)||.1,m=o.r*.8+.6;if(e<m){this.x=o.x+a/e*m;this.z=o.z+b/e*m;const s=.5*this.speed*dt;this.x+=-b/e*s;this.z+=a/e*s}}return false})}}
+ step(dt,mx,mz,boost=0){this.time+=dt;const l=Math.hypot(mx,mz);if(l>.01){const v=this.speed*dt*Math.min(1,l)/l;this.x+=mx*v;this.z+=mz*v;const d=Math.hypot(this.x,this.z);if(d>this.R*1.02){this.x*=this.R*1.02/d;this.z*=this.R*1.02/d}
+   if(!this.dig)this.near(this.x,this.z,48,o=>{if(o.t>2){const a=this.x-o.x,b=this.z-o.z,e=Math.hypot(a,b)||.1,m=o.r*.8+.6;if(e<m){this.x=o.x+a/e*m;this.z=o.z+b/e*m;const s=.5*this.speed*dt;this.x+=-b/e*s;this.z+=a/e*s}}return false})}
   if(this.bag>0&&Math.hypot(this.x,this.z)<11){const g=this.bag*this.price;this.money+=g;this.sold+=g;this.bag=0;this.ev.push({k:'sell',g})}
   const P=this.power*(dt+boost);this.take=0;if(this.bag<this.bagMax())this.dig?this.digAt(this.x,this.z,P):this.suck(P);else this.cur=null;
   if(this.bag>=this.bagMax()&&!this.full){this.full=1;this.ev.push({k:'full'})}if(this.bag<this.bagMax())this.full=0;
@@ -71,7 +70,7 @@ class Core{
   if(!this.fin&&this.done>=TOTAL*.995){this.fin=true;this.ev.push({k:'end'})}}
  bagMax(){return this.lv?this.val('bag'):1}
  gain(q){this.bag+=q;this.done+=q;this.take+=q}
- kill(o){o.on=0;o.hp=0;const c=this.grid.get(o.k);c.splice(c.indexOf(o),1);if(o.vk!==undefined){const v=this.vg.get(o.vk);v.splice(v.indexOf(o),1)}this.ev.push({k:'got',o})}
+ kill(o){o.on=0;o.hp=0;const c=this.grid.get(o.k);c.splice(c.indexOf(o),1);this.ev.push({k:'got',o})}
  suck(P){let n=0;this.lock=null;while(P>1e-9&&n++<30&&this.bag<this.bagMax()){let c=this.cur;const r=this.range;
    if(!c||!c.on||Math.hypot(c.x-this.x,c.z-this.z)>r+c.r+1){let b=null,m=1e9;this.near(this.x,this.z,r+46,o=>{const d=Math.hypot(o.x-this.x,o.z-this.z)-o.r;if(d<r){if(o.t>this.str){this.lock=o;return false}const s=d-o.t*6;if(s<m){m=s;b=o}}return false});c=this.cur=b;if(!c)return}
    const q=Math.min(P,c.hp,this.bagMax()-this.bag);c.hp-=q;P-=q;this.gain(q);if(c.hp<=c.m*1e-9){this.kill(c);this.cur=null}}}
@@ -93,6 +92,6 @@ class Core{
   o.w=btoa(s);return JSON.stringify(o)}
  load(j){const o=JSON.parse(j),s=atob(o.w);for(const k of['x','z','bag','money','done','str','time','sold','fin'])this[k]=o[k];Object.assign(this.lv,o.lv);Object.assign(this.pk,o.pk);[...o.tr].forEach((c,i)=>{if(this.tr[i])this.tr[i].on=+c});
   if(this.dig)for(let i=0;i<this.L.length;i++){const c=s.charCodeAt(i);this.L[i]=c>>4;this.F[i]=(c&15)/15||.03}
-  else{this.T.forEach((t,i)=>{if(!(s.charCodeAt(i>>3)>>(i&7)&1)){t.on=0;const c=this.grid.get(t.k);c.splice(c.indexOf(t),1);if(t.vk!==undefined){const v=this.vg.get(t.vk);v.splice(v.indexOf(t),1)}}});for(const[i,h]of o.part||[])this.T[i].hp=h}if(this.sg){const h=CITY.resolve(this,this.x,this.z,.9);this.x=h.x;this.z=h.z;if(!CITY.escape(this)){this.x=0;this.z=9}}this.calc()}
+  else{this.T.forEach((t,i)=>{if(!(s.charCodeAt(i>>3)>>(i&7)&1)){t.on=0;const c=this.grid.get(t.k);c.splice(c.indexOf(t),1)}});for(const[i,h]of o.part||[])this.T[i].hp=h}this.calc()}
 }
 if(typeof module!=='undefined')module.exports={Core,SK,STR,PERK,TOTAL,COUNT};

@@ -22,7 +22,8 @@ Puis ouvrir http://localhost:8000/ocean/ ou http://localhost:8000/trois-mondes/.
 `bot.js` joue une partie entière en accéléré et affiche le temps de jeu simulé :
 
 ```sh
-cd trois-mondes && node bot.js alien 24   # ou fourmi, chien
+cd trois-mondes && node zbot.js            # aliens
+cd trois-mondes && node bot.js fourmi 24   # ou chien
 cd ocean && node bot.js
 cd aspirateur && node bot.js
 ```
