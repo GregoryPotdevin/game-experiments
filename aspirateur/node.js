@@ -1,0 +1,2 @@
+const fs=require('fs');let s='';for(const f of ['sim.js','quart.js','extras.js'])if(fs.existsSync(__dirname+'/'+f))s+=fs.readFileSync(__dirname+'/'+f,'utf8').replace(/^if\(typeof module.*$/m,'')+'\n';
+module.exports=new Function(s+'return{House,UP,DEFS,ROOMS,Quarter,LOTS,QUP,FENCES,QN,Extras:typeof Extras==="undefined"?null:Extras,EGGS:typeof EGGS==="undefined"?null:EGGS,PICS:typeof PICS==="undefined"?null:PICS}')();

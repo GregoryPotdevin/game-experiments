@@ -1,8 +1,8 @@
-// quatre façons de jouer : efficace, normal, maladroit, sans aucun trajet
-const S=require(process.argv[2]||'./sim.js');const T=s=>(s/60).toFixed(1);
-const P={efficace:[0,2,3],normal:[.25,4,8],maladroit:[.45,6,16],'sans trajet':[.25,4,0]};
-for(const nom in P){const[lazy,rd0,draw]=P[nom];const h=new S.House(),dt=.05;let w=0,dir=null,rd=0,mode=0,read=0,L=[];while(!h.clear&&w<3600){w+=dt;if(read>0){read-=dt;h.step(dt,{x:0,z:0});continue}if((rd-=dt)<0){rd=1+Math.random()*2;mode=Math.random()<lazy;const a=Math.random()*6.3;dir={x:Math.cos(a),z:Math.sin(a)}}h.step(dt,mode?dir:null,!mode);h.ev.length=0;if(Math.round(w/dt)%20===0){const up=Object.keys(S.UP).filter(k=>h.can(k)).sort((a,b)=>S.UP[a].c[h.lv[a]]-S.UP[b].c[h.lv[b]]);if(h.canDef()){h.buyDef();L.push('D'+h.def+' '+T(w));read=rd0}else if(up.length&&!h.defOk()){h.buy(up[0]);read=rd0}}}
-let g=0,nd=8,Z=0;const y=new S.Yard(50);read=0;while(!y.end&&g<3600){g+=dt;y.step(dt);for(const e of y.ev)if(e.k==='gone')L.push('-'+e.d+' '+T(g));else if(e.k==='zone')Z++;y.ev.length=0;if(read>0){read-=dt;continue}
- if(draw&&(nd-=dt)<0){nd=draw;const b=y.bots.find(b=>!b.zone)||y.bots.find(b=>b.zd);if(b){let c=null,m=0;const ob=b.k===2&&y.obj.filter(o=>o.on&&o.d<=y.def);for(let z=-20;z<=24;z+=4)for(let x=-14;x<=54;x+=4){if(Math.hypot(x,z)<10||y.bots.some(q=>q.zone&&q.k===b.k&&Math.hypot(q.c[0]-x,q.c[1]-z)<10&&!(q===b)))continue;let s=0;for(let j=-5;j<=5;j+=2.5)for(let i=-5;i<=5;i+=2.5){const c=y.cell(x+i,z+j);if(c>=0)s+=y.m[b.k][c]}if(ob)for(const o of ob)if(Math.hypot(o.x-x,o.z-z)<6)s+=20;s*=1-lazy*Math.random();if(s>m){m=s;c=[x,z]}}if(c&&m>2){const r=7+Math.random()*2;y.route(b,Array.from({length:17},(_,i)=>[c[0]+Math.cos(i*.3927)*r,c[1]+Math.sin(i*.3927)*r]))}}}
- if(Math.round(g/dt)%20===0){if(y.canDef()){y.buyDef();L.push('G'+y.def+' '+T(g));read=rd0}else if(!y.defOk()||y.def===4){const k=['vite','large'].filter(k=>y.can(k)).sort((a,b)=>S.GUP[a].c[y.lv[a]]-S.GUP[b].c[y.lv[b]])[0];if(k&&S.GUP[k].c[y.lv[k]]<=y.botCost()*1.3){y.buy(k);read=rd0}else if(y.bots.length<9&&y.canBot()){y.buyBot([2,0,1][y.bots.length%3]);read=rd0}}if(Math.round(g/dt)%1200===0)L.push(`[${(y.pc*100|0)}%]`)}}
-console.log(nom.padEnd(12),'maison',!!h.clear,T(w),'| jardin',!!y.end,T(g),'zones',Z,'| total',T(w+g+40),'\n   ',L.join(' '))}
+// Joue la maison tout seul, de trois façons, et affiche la durée simulée. Quartier : node botq.js
+const S=require('./node.js'),T=s=>(s/60).toFixed(1),dt=.05;
+for(const [nom,lazy,read0] of [['efficace',0,2],['normal',.25,4],['maladroit',.45,6]]){const h=new S.House();let w=0,rd=0,mode=0,dir=null,read=0;
+ while(!h.clear&&w<3600){w+=dt;if(read>0){read-=dt;h.step(dt,{x:0,z:0});continue}
+  if((rd-=dt)<0){rd=1+Math.random()*2;mode=Math.random()<lazy;const a=Math.random()*6.3;dir={x:Math.cos(a),z:Math.sin(a)}}
+  h.step(dt,mode?dir:null,!mode);h.ev.length=0;
+  if(Math.round(w/dt)%20===0){const up=Object.keys(S.UP).filter(k=>h.can(k)).sort((a,b)=>S.UP[a].c[h.lv[a]]-S.UP[b].c[h.lv[b]]);if(h.canDef()){h.buyDef();read=read0}else if(up.length&&!h.defOk()){h.buy(up[0]);read=read0}}}
+ console.log(nom,h.clear?'fini':'bloqué',T(w)+' min')}
