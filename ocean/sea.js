@@ -10,7 +10,7 @@ const SKYF=`uniform float mu,ti;uniform vec3 sun;uniform sampler2D nt;
 vec3 sky(vec3 d){float y=max(d.y,0.);vec3 top=mix(vec3(.03,.19,.56),vec3(.13,.25,.40),mu*.75);vec3 hor=mix(vec3(.36,.66,.93),vec3(.60,.62,.52),mu*.55);vec3 c=mix(hor,top,pow(y,.46));float s=max(0.,dot(d,sun));c+=vec3(1.,.78,.48)*(pow(s,8.)*.16+pow(s,48.)*.35);return c;}
 vec4 cloud(vec3 d){if(d.y<.015)return vec4(0.);vec2 p=d.xz/(d.y+.16);float a=texture2D(nt,p*.085+ti*.0012).b*.62+texture2D(nt,p*.23-ti*.002).b*.28+texture2D(nt,p*.7).b*.1;float b=texture2D(nt,(p+sun.xz*.35)*.085+ti*.0012).b*.62+texture2D(nt,(p+sun.xz*.35)*.23-ti*.002).b*.28+.05;float k=smoothstep(.49,.66,a);float l=clamp(.72+(a-b)*3.4,.3,1.25);vec3 c=mix(vec3(.62,.70,.82),vec3(1.25,1.2,1.1),l);return vec4(c*mix(1.,.8,mu),k*smoothstep(.015,.14,d.y)*.93);}`;
 const skyAt=(y,mu)=>{const L=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),h=L([.36,.66,.93],[.60,.62,.52],mu*.55);return h};
-const UN={mu:{value:1},ti:{value:0},sun:{value:SUN},nt:{value:null},dm:{value:null},hm:{value:null},rt:{value:null},rm:{value:new T3.Matrix4()},ro:{value:0},bp:{value:new T3.Vector4()},bv:{value:0},sw:{value:.3},zk:{value:1},fogc:{value:new T3.Color()},fd:{value:new T3.Vector2(200,1200)}};
+const UN={mu:{value:1},ti:{value:0},sun:{value:SUN},nt:{value:null},dm:{value:null},hm:{value:null},rt:{value:null},rm:{value:new T3.Matrix4()},ro:{value:0},bp:{value:new T3.Vector4()},bv:{value:0},hb:{value:new T3.Vector4(1,1,0,0)},sw:{value:.3},zk:{value:1},fogc:{value:new T3.Color()},fd:{value:new T3.Vector2(200,1200)}};
 function skyMesh(){const m=new T3.ShaderMaterial({side:1,depthWrite:false,fog:false,uniforms:UN,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;'+SKYF+`void main(){vec3 d=normalize(p);vec3 c=sky(d);float s=max(0.,dot(d,sun));c+=vec3(1.,.9,.7)*pow(s,1800.)*14.;vec4 k=cloud(d);c=mix(c,k.rgb,k.a*(1.-pow(s,600.)*.7));gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -25,7 +25,7 @@ float shoreD(vec2 p){return bic(hm,clamp(p/${(GN*GS).toFixed(1)}+.5,.002,.998),$
 const depthOf=d=>d>0?.35+d*.16-Math.max(0,d-40)*.06:0;
 function waterMesh(q){const n=[90,140,190][q],P=[],I=[],f=u=>Math.sign(u)*(Math.abs(u)*70+Math.pow(Math.abs(u),4.2)*2300);for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)P.push(f(i/n*2-1),0,f(j/n*2-1));for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i;I.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2)}const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(P,3));g.setIndex(I);
  const m=new T3.ShaderMaterial({transparent:true,uniforms:UN,defines:{HQ:q},vertexShader:`uniform float ti,sw;varying vec3 wP;varying float cr;${TEX}${WAVE}void main(){vec4 p=modelMatrix*vec4(position,1.);float far=smoothstep(420.,60.,length(position.xz));float d=clamp(dirt(p.xz).r,0.,1.);float s=clamp(shoreD(p.xz)/26.,0.12,1.);cr=wave(p.xz)*far*(1.-.55*d)*s;p.y+=cr;wP=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
- fragmentShader:`varying vec3 wP;varying float cr;uniform float sw,ro,bv;uniform vec4 bp;uniform sampler2D rt;uniform mat4 rm;uniform vec3 fogc;uniform vec2 fd;${SKYF}${TEX}${WAVE}
+ fragmentShader:`varying vec3 wP;varying float cr;uniform float sw,ro,bv,zk;uniform vec4 bp,hb;uniform sampler2D rt;uniform mat4 rm;uniform vec3 fogc;uniform vec2 fd;${SKYF}${TEX}${WAVE}
  void main(){vec3 V=cameraPosition-wP;float dist=length(V);V/=dist;vec2 p=wP.xz;vec2 warp=(texture2D(nt,p*.021).ba-.5)*5.;vec2 D=dirt(p+warp*.8);float dirty=smoothstep(.03,.75,D.r);float sd=shoreD(p);float dep=sd>0.?.35+sd*.16-max(0.,sd-40.)*.06:0.02;
  // rides à trois échelles, qui dérivent dans le vent
  vec2 n=(texture2D(nt,p*.018+vec2(ti*.006,ti*.004)).rg-.5)*1.15+(texture2D(nt,p.yx*.047+vec2(-ti*.012,ti*.010)).rg-.5).yx*.9+(texture2D(nt,p*.13+vec2(ti*.022,-ti*.018)).rg-.5)*.62;
@@ -48,10 +48,15 @@ function waterMesh(q){const n=[90,140,190][q],P=[],I=[],f=u=>Math.sign(u)*(Math.
  float a=mix(mix(.10,.985,1.-exp(-dep*.62)),1.,dirty);a=max(a,mu*.35);
  // soleil : éclat large et paillettes
  vec3 Hh=normalize(sun+V);float nh=max(dot(Nn,Hh),0.);float sp=pow(nh,420.)*5.+pow(nh,70.)*.22;vec3 col=mix(c,rf,F)+vec3(1.,.88,.66)*sp*mix(1.,.3,dirty);
- // écume : rivages, bord des nappes, crêtes, coque
- float swash=sin(ti*.9+texture2D(nt,p*.02).b*9.)*1.2,sh=smoothstep(3.4,.2,abs(sd-1.6-swash))+smoothstep(1.6,.2,abs(sd-7.5-swash*1.6))*.5+smoothstep(9.,0.,sd)*.25;float fo=sh*(.35+lace);
- fo+=smoothstep(.03,.12,D.r)*smoothstep(.5,.16,D.r)*(.1+lace*.8);fo+=smoothstep(.42,.75,cr/max(.1,sw)*.9+n.y*.35)*lace*.55*(1.-dirty)*step(.3,sw);
- vec2 bd=p-bp.xy;float cs=cos(bp.z),sn=sin(bp.z);vec2 bl=vec2(bd.x*cs-bd.y*sn,bd.x*sn+bd.y*cs);float el=length(bl/vec2(bp.w*.50,bp.w*1.27))-1.;fo+=smoothstep(.34,.0,el)*(.22+lace*(.5+bv*.9));col*=1.-.42*smoothstep(.55,-.1,el)*(1.-F);
+ // écume : un liseré qui va et vient au ras des côtes et de la croûte, l'étrave en marche, quelques moutons au large
+ float tr=texture2D(nt,p*.31+fw+vec2(ti*.013,-ti*.010)).b,frn=smoothstep(130.,35.,dist),swash=sin(ti*.9+texture2D(nt,p*.02).b*9.)*.9,cut=smoothstep(.34,.62,tr*.65+brk*.35);
+ float sh=smoothstep(1.15,.15,abs(sd-1.3-swash+(tr-.5)*2.2))*(.45+.55*cut)+smoothstep(.75,.1,abs(sd-4.6-swash*1.5+(tr-.5)*3.))*cut*.5;float fo=sh*(.55+lace*.7);
+ // distance au bord de la croûte : épaisseur divisée par sa pente, pour un trait de largeur constante même quand la nappe s'amincit
+ vec2 du=p/${WS.toFixed(1)}+.5;float de=2.6/${WS.toFixed(1)};vec2 gd=vec2(texture2D(dm,du+vec2(de,0.)).r-texture2D(dm,du-vec2(de,0.)).r,texture2D(dm,du+vec2(0.,de)).r-texture2D(dm,du-vec2(0.,de)).r)*3./5.2;float iso=pow(.80/zk,2.)*.62,gl=length(gd),ed=(D.r-iso)/max(gl,.05);fo+=smoothstep(.95,.1,abs(ed+.5+sin(ti*1.1+brk*11.)*.35+(tr-.5)*1.8))*smoothstep(.045,.11,gl)*(.30+.70*cut)*(.45+lace*.6)*.85;
+ fo+=smoothstep(.60,.95,sw)*smoothstep(.45,.95,cr/max(.1,sw)+n.y*.5)*smoothstep(.60,.74,brk*.5+tr*.5)*lace*.6*(1.-dirty)*frn;
+ // coque : ombre de contact, et moustache d'étrave seulement quand on avance
+ vec2 bd=p-bp.xy;float cs=cos(bp.z),sn=sin(bp.z);vec2 bl=vec2(bd.x*cs-bd.y*sn,bd.x*sn+bd.y*cs);bl.y-=hb.z;float el=(length(bl/hb.xy)-1.)*hb.x;col*=1.-.30*smoothstep(hb.x*.55,-.2,el)*(1.-F);
+ float bk=hb.y*.96-bl.y,arm=hb.x*(.05+.93*sqrt(clamp(bk/hb.y*1.15,0.,1.)))+max(0.,bk-hb.y*.5)*.10+(tr-.5)*.35,th=hb.x*(.10+.16*clamp(bk/hb.y,0.,1.6))*(.5+tr),mo=smoothstep(th,th*.25,abs(abs(bl.x)-arm-th*.4))*step(0.,bk)*smoothstep(hb.y*2.1,hb.y*.4,bk);fo+=mo*smoothstep(.12,.7,bv)*(.25+.45*cut+lace*.45)*.9;
  fo=clamp(fo,0.,1.);col=mix(col,mix(vec3(.93,.98,1.),vec3(.62,.58,.42),dirty*.75)*(.72+.3*max(0.,dot(Nn,sun))),fo*.94);a=clamp(max(a,F)+fo+sp*.4,0.,1.);
  float fg=smoothstep(fd.x,fd.y,dist);col=mix(col,fogc,fg);a=mix(a,1.,fg);gl_FragColor=vec4(col,a);
 #include <tonemapping_fragment>
