@@ -10,10 +10,11 @@ const SK={
  shrink:{b:1,k:1.03,c:70,g:2,max:20}};
 // coque vide : LIGHT de vitesse en plus, qui fond avec la charge jusqu'à la vitesse affichée à l'établi
 const LIGHT=.65;
+const PRIZE=[0,.12,.18,.25];
 const SOFT={range:1,speed:1,wide:1,shrink:1};
 const BOAT=[40,1500,3.6e4,9e5,2.2e7,5.5e8,1.4e10],TOOL=[60,1900,4.5e4,1.1e6,2.7e7,6.6e8,1.7e10,1.2e11];
 const PERK=[[8,14],[20,14]];
-let HARD=1.45,LATE=(typeof process!=='undefined'&&+process.env?.LT)||1.045; // LATE : renchérissement des hauts niveaux seulement
+let HARD=1.45,LATE=(typeof process!=='undefined'&&+process.env?.LT)||1.066; // LATE : renchérissement des hauts niveaux seulement
 if(typeof require!=='undefined'&&typeof SETS==='undefined')Object.assign(globalThis,require('./gear.js'));
 const vn=(x,z)=>{const h=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)},i=Math.floor(x),j=Math.floor(z),f=x-i,g=z-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return(h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v},fbm=(x,z)=>vn(x,z)*.55+vn(x*2.1+7,z*2.1)*.3+vn(x*4.3,z*4.3+3)*.15;
 const GN=238,GS=4,TAU=Math.PI*2; // grille de distance à la côte
@@ -41,7 +42,7 @@ function make2(i,Z){let sd=i*977+31;const r=()=>(sd=(sd*16807)%2147483647)/21474
  const ships=[0,1,2].map(k=>({u:rt.len*k/3,w:3.4+k*.01,t:(k+i)%3,l:[24,30,36][(k+i)%3],go:1}));return{_obs:obs,_ships:ships,_D:D,_H:H,_W:D.slice(),m:Z.tot/sum,route:rt}}
 class Core{
  constructor(o={}){this.hard=o.hard||HARD;this.x=0;this.z=16;this.vx=this.vz=0;this.head=0;this.aim=PI2/2;this.bag=0;this.money=0;this.sold=0;this.done=0;this.time=0;this.boat=0;this.tool=0;this.zone=0;this.fin=false;this.lv={};this.pk={};for(const k in SK){this.lv[k]=0;this.pk[k]=0}this.ev=[];this.dirty=new Set;this.acc=0;this.dug=[];
-  this.own={};this.eq={hat:null,top:null,bot:null,feet:null,acc:null};this.g=gearOf(this.eq,this.own);this.dock=0;this.ami=0;
+  this.own={};this.eq={hat:null,top:null,bot:null,feet:null,acc:null};this.g=gearOf(this.eq,this.own);this.dock=0;this.ami=0;this.df={};this.tb=0;
   const w=[];for(let i=0;i<NZ;i++)w.push(SHARE**i);const s=w.reduce((a,b)=>a+b);this.Z=w.map((v,i)=>new Zone(i,TOTAL*v/s));this.tr=[];for(let i=0;i<NZ*3;i++)this.tr.push({id:i,zone:Math.floor(i/3),on:1});this.calc()}
  // positions des bouteilles de la zone
  place(){const i=this.zone,z=this.Z[i];if(z.pl)return;z.pl=1;for(let k=0;k<3;k++){const o=this.hide(z,i,k);delete o.on;Object.assign(this.tr[i*3+k],o)}}
@@ -95,7 +96,7 @@ class Core{
  buyG(id){const o=this.stock().find(o=>o.id===id);if(!o||o.own>=o.s||this.money<o.c)return false;this.money-=o.c;this.own[id]=o.s;this.g=gearOf(this.eq,this.own);this.calc();return true}
  step(dt,mx,mz,aim=null,boost=0){this.time+=dt;const l=Math.hypot(mx,mz),Z=this.cur;
   // la croûte épaisse englue le bateau : il faut se tailler un chenal
-  let th=0;const r=this.r()*.8;for(const[a,b]of[[0,0],[r,0],[-r,0],[0,r],[0,-r]])th=Math.max(th,this.at(this.x+a,this.z+b));this.stuck=th>.5;const gl=this.g.full==='speed',f=th>.5?(gl?.3:.13):th>.15?(gl?.8:.6):1,lt=this.light(mx,mz,l),V=this.speed*f*(1+lt),e=1-Math.exp(-dt*(3.2-this.boat*.2)*(1+.5*(1-this.load01())));const m=l>1?1/l:1;this.vx+=(mx*m*V-this.vx)*e;this.vz+=(mz*m*V-this.vz)*e;
+  let th=0;const r=this.r()*.8;for(const[a,b]of[[0,0],[r,0],[-r,0],[0,r],[0,-r]])th=Math.max(th,this.at(this.x+a,this.z+b));this.stuck=th>.5;const gl=this.g.full==='speed',f=th>.5?(gl?.3:.13):th>.15?(gl?.8:.6):1,lt=(this.tb=Math.max(0,this.tb-dt),this.light(mx,mz,l)),V=this.speed*f*(1+lt),e=1-Math.exp(-dt*(3.2-this.boat*.2)*(1+.5*(1-this.load01())));const m=l>1?1/l:1;this.vx+=(mx*m*V-this.vx)*e;this.vz+=(mz*m*V-this.vz)*e;
   // à grande vitesse, le trajet est découpé : on ne saute jamais par-dessus un obstacle
   this.bang=Math.max(0,(this.bang||0)-dt);const n=Math.min(12,Math.max(1,Math.ceil(Math.hypot(this.vx,this.vz)*dt/(1.2+this.r()*.12)))),h=dt/n;for(let k=0;k<n;k++){this.x+=this.vx*h;this.z+=this.vz*h;const d=Math.hypot(this.x,this.z),M=Z.R+34;this.edge=d>M-1;if(d>M){this.x*=M/d;this.z*=M/d}this.collide(mx,mz,l,h);this.shore(mx,mz,l,h)}
   if(l>.1){const h=Math.atan2(mx,mz);this.head+=Math.atan2(Math.sin(h-this.head),Math.cos(h-this.head))*Math.min(1,dt*(5-this.boat*.4))}
@@ -108,7 +109,9 @@ class Core{
   Z.t=(Z.t||0)+dt;if(Z.t>1){Z.t=0;this.check()}}
  load01(){return this.cap>0?Math.min(1,this.bag/this.cap):0}
  // bonus de coque légère ; il s'efface quand la côte arrive droit devant, pour rester maniable
- light(mx,mz,l){const b=LIGHT*(1-this.load01());if(l<.1||b<.01)return b;const D=6+this.r()+this.speed*.9;let k=1;for(const f of[.5,1]){const d=this.cur.sd(this.x+mx/l*D*f,this.z+mz/l*D*f)-this.r()*.5;k=Math.min(k,Math.max(0,Math.min(1,d/8)))}return b*k}
+ light(mx,mz,l){const b=LIGHT*(1-this.load01())+(this.tb>0?Math.min(1.1,48/this.speed)*Math.min(1,this.tb):0);if(l<.1||b<.01)return b;const D=6+this.r()+this.speed*.9;let k=1;for(const f of[.5,1]){const d=this.cur.sd(this.x+mx/l*D*f,this.z+mz/l*D*f)-this.r()*.5;k=Math.min(k,Math.max(0,Math.min(1,d/8)))}return b*k}
+ // récompense d'un défi : une part de cale, prise sur les déchets autour et payée tout de suite
+ prize(q,x,z){const n=this.cap*PRIZE[q],Z=this.cur,h=this.tool>this.zone,L=[];for(let c=0;c<N*N;c++)if(Z.D[c]>0&&(h||!Z.H[c])){const[a,b]=pos(c),d=Math.min(Math.hypot(a-x,b-z),Math.hypot(a-this.x,b-this.z));if(d<this.range+16)L.push([d,c])}L.sort((a,b)=>a[0]-b[0]);let k=n;for(const[,c]of L){if(k<=0)break;const u=Math.min(k,Z.D[c]*Z.m);Z.D[c]-=u/Z.m;if(Z.D[c]<1e-4)Z.D[c]=0;k-=u;Z.left-=u;this.done+=u;this.dirty.add(c)}const g=n*this.price;this.money+=g;this.sold+=g;return g}
  alive(o){return o.k!=='gros'||this.cur.D[o.c]>.05}
  hit(x,z,m,mx,mz,l,dt){let dx=this.x-x,dz=this.z-z,d=Math.hypot(dx,dz);if(d>=m)return false;if(d<.01){dx=0;dz=1;d=1}return this.push(dx/d,dz/d,m-d,mx,mz,l,dt)}
  push(dx,dz,e,mx,mz,l,dt){const inn=-(this.vx*dx+this.vz*dz);this.x+=dx*Math.min(e,30*dt+.05+Math.max(0,inn)*dt);this.z+=dz*Math.min(e,30*dt+.05+Math.max(0,inn)*dt);if(inn>0){this.vx+=dx*inn;this.vz+=dz*inn}
@@ -119,7 +122,7 @@ class Core{
   // sécurité : 2 s à pousser contre un obstacle sans avancer, et on passe au travers un instant
   if(this.ghost>0){this.ghost-=dt;return}if(!this.anc||l<.1||!(this.hits>0)||Math.hypot(this.x-this.anc[0],this.z-this.anc[1])>7)this.anc=[this.x,this.z,0];else if((this.anc[2]+=dt)>1.2&&!this.anc[3]){this.anc[3]=1;this.sd=-(this.sd||1);this.sdt=2.5}else if(this.anc[2]>6){this.ghost=1.5;this.anc=null;this.gn=(this.gn||0)+1}this.hits=(this.hits||0)-dt;
   const Z=this.cur,b=.5+this.r()*.5;for(const o of Z.obs)if(o.k==='gros'&&this.alive(o))this.hit(o.x,o.z,o.r*.85+b,mx,mz,l,dt);
-  for(const s of Z.ships){let x,z,tx,tz;if(Z.route)[x,z,tx,tz]=Z.route.at(s.u);else{x=Math.cos(s.a)*s.rad;z=Math.sin(s.a)*s.rad;tx=-Math.sin(s.a);tz=Math.cos(s.a)}s.x=x;s.z=z;s.h=Math.atan2(tx,tz);const h=s.l*.33,near=Math.hypot(this.x-x,this.z-z)<s.l*.75+b+5;if(near&&s.go>.5)this.ev.push({k:'horn'});s.nr=near?(s.nr||0)+dt:Math.max(0,(s.nr||0)-dt);const av=Z.ships.some(o=>{if(o===s)return false;const g=Z.route?(((o.u-s.u)%Z.route.len)+Z.route.len)%Z.route.len:(((o.a-s.a)%TAU)+TAU)%TAU*s.rad;return g<(o.l+s.l)*.6+14}),w=av||near&&s.nr<3?0:near?.45:1;s.go+=(w-s.go)*Math.min(1,dt*2);if(near)s.go=Math.min(s.go,.45);if(Z.route)s.u+=s.w*s.go*dt;else s.a+=s.w*s.go*dt;for(const q of[-h,0,h])this.hit(x+tx*q,z+tz*q,s.l*.17+b,mx,mz,l,dt)}}
+  for(const s of Z.ships){let x,z,tx,tz;if(Z.route)[x,z,tx,tz]=Z.route.at(s.u);else{x=Math.cos(s.a)*s.rad;z=Math.sin(s.a)*s.rad;tx=-Math.sin(s.a);tz=Math.cos(s.a)}s.x=x;s.z=z;s.h=Math.atan2(tx,tz);const h=s.l*.33,near=Math.hypot(this.x-x,this.z-z)<s.l*.75+b+5;if(near&&s.go>.5)this.ev.push({k:'horn'});s.nr=near?(s.nr||0)+dt:Math.max(0,(s.nr||0)-dt);const av=Z.ships.some(o=>{if(o===s)return false;const g=Z.route?(((o.u-s.u)%Z.route.len)+Z.route.len)%Z.route.len:(((o.a-s.a)%TAU)+TAU)%TAU*s.rad;return g<(o.l+s.l)*.6+14}),w=av||near&&(s.nr<3||this.safe)?0:near?.45:1;s.go+=(w-s.go)*Math.min(1,dt*2);if(near)s.go=Math.min(s.go,.45);if(Z.route)s.u+=s.w*s.go*dt;else s.a+=s.w*s.go*dt;for(const q of[-h,0,h])this.hit(x+tx*q,z+tz*q,s.l*.17+b,mx,mz,l,dt)}}
  // terre et quais : jamais traversables ; la proue et la poupe comptent aussi
  shore(mx,mz,l,dt){const Z=this.cur,b=.5+this.r()*.5;for(const p of Z.ports){const u=Math.max(0,Math.min(1,-(this.z-p.z)/19));this.hit(p.x,p.z-19*u,9.6-4.2*u+b,mx,mz,l,dt)}
   const sx=Math.sin(this.head),sz=Math.cos(this.head);for(const f of[0,.6,-.6]){const x=this.x+sx*f*this.r(),z=this.z+sz*f*this.r(),d=Z.sd(x,z),m=f?b*.75:b;if(d<m){const e=3,gx=Z.sd(x+e,z)-Z.sd(x-e,z),gz=Z.sd(x,z+e)-Z.sd(x,z-e),n=Math.hypot(gx,gz)||1;this.push(gx/n,gz/n,m-d,mx,mz,l,dt)}}}
@@ -130,9 +133,9 @@ class Core{
   while(P>1e-9&&i<L.length&&this.bag<this.cap&&n++<60){let j=i;while(j<L.length&&L[j][0]<L[i][0]+4)j++;let G=L.slice(i,j).filter(q=>Z.D[q[1]]>0),w=0;while(G.length&&P>1e-9&&w++<8){const e=P/G.length;for(const q of G){const c=q[1],u=Math.min(e,Z.D[c]*Z.m,this.cap-this.bag);if(u<=0)continue;Z.D[c]-=u/Z.m;if(Z.D[c]<1e-4)Z.D[c]=0;P-=u;this.bag+=u;this.take+=u;this.done+=u;Z.left-=u;this.dirty.add(c);this.dug.push(c)}G=G.filter(q=>Z.D[q[1]]>0);if(this.bag>=this.cap)break}i=j}}
  team(dt){this.acc+=this.help*dt;if(this.acc<this.help*.5)return;let q=this.acc,g=0;this.acc=0;for(let k=NZ;k>=0&&q>0;k--){const i=k===NZ?this.zone:k,z=this.Z[i];if(!this.open(i)||z.clean)continue;const h=this.tool>i;let n=0;while(q>0&&n<60){n++;let c=z.job;if(c===undefined||z.D[c]<=0){c=undefined;z.p=z.p||0;for(let t=0;t<N*N;t++){z.p=(z.p+7919)%(N*N);if(z.D[z.p]>0&&(h||!z.H[z.p])){c=z.p;break}}if(c===undefined)break;z.job=c}const u=Math.min(q,z.D[c]*z.m);z.D[c]-=u/z.m;if(z.D[c]<1e-4)z.D[c]=0;q-=u;g+=u;z.left-=u;this.done+=u;if(i===this.zone){this.dirty.add(c);this.jobc=c}}}
   this.money+=g*this.price;this.sold+=g*this.price;this.ami+=g;if(g&&this.jobc!==undefined)this.ev.push({k:'ami',c:this.jobc,n:g,g:g*this.price});this.jobc=undefined}
- save(){const o={v:2};for(const k of['x','z','bag','money','sold','done','time','boat','tool','zone','fin','lv','pk','own','eq','ami'])o[k]=this[k];o.tr=this.tr.map(t=>t.on).join('');o.ph=this.Z.map(z=>z.ports.map(p=>+p.on).join(''));o.Z=this.Z.map(z=>{if(z.clean)return 1;if(!z.b)return z.raw?{l:z.left,s:z.raw}:z.conv?{l:z.left,c:z.conv}:0;if(z.left===z.tot)return 0;let s='';for(let c=0;c<N*N;c++)if(z.W[c])s+=String.fromCharCode(Math.ceil(z.D[c]/z.W[c]*255));return{l:z.left,s:btoa(s)}});return JSON.stringify(o)}
+ save(){const o={v:2};for(const k of['x','z','bag','money','sold','done','time','boat','tool','zone','fin','lv','pk','own','eq','ami','df'])o[k]=this[k];o.tr=this.tr.map(t=>t.on).join('');o.ph=this.Z.map(z=>z.ports.map(p=>+p.on).join(''));o.Z=this.Z.map(z=>{if(z.clean)return 1;if(!z.b)return z.raw?{l:z.left,s:z.raw}:z.conv?{l:z.left,c:z.conv}:0;if(z.left===z.tot)return 0;let s='';for(let c=0;c<N*N;c++)if(z.W[c])s+=String.fromCharCode(Math.ceil(z.D[c]/z.W[c]*255));return{l:z.left,s:btoa(s)}});return JSON.stringify(o)}
  load(j){const o=JSON.parse(j);for(const k of['x','z','bag','money','sold','time','boat','tool','zone','fin'])this[k]=o[k];Object.assign(this.lv,o.lv);Object.assign(this.pk,o.pk);[...o.tr].forEach((c,i)=>this.tr[i].on=+c);this.done=0;this.gifts=[];
-  if(o.v>1){this.own=o.own;this.eq=o.eq;this.ami=o.ami||0;o.ph.forEach((s,i)=>[...s].forEach((c,k)=>{if(this.Z[i].ports[k])this.Z[i].ports[k].on=!!+c}))}
+  if(o.v>1){this.own=o.own;this.eq=o.eq;this.ami=o.ami||0;this.df=o.df||{};o.ph.forEach((s,i)=>[...s].forEach((c,k)=>{if(this.Z[i].ports[k])this.Z[i].ports[k].on=!!+c}))}
   // partie de la première version : chaque bouteille devient son coffre, l'avancement de chaque zone est gardé
   else this.tr.forEach(t=>{if(!t.on){this.give(BOTTLE[t.id],t.zone);this.gifts.push(BOTTLE[t.id])}});
   o.Z.forEach((s,i)=>{const z=this.Z[i];if(s===1){z.left=0;z.clean=true}else if(s&&typeof s==='string'){if(!i){z.raw=s}else{const w=this.make(i,z.tot),b=atob(s),a=[0,0],t=[0,0];let q=0;for(let c=0;c<N*N;c++)if(w._W[c]){a[w._H[c]]+=b.charCodeAt(q++)/255*w._W[c];t[w._H[c]]+=w._W[c]}z.conv=[a[0]/t[0],a[1]/t[1]];z.left=(a[0]+a[1])*w.m}}else if(s){z.left=s.l;z.raw=s.s||null;z.conv=s.c||null}});if(this.Z[0].raw)this.Z[0].build();
