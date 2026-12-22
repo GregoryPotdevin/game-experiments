@@ -8,6 +8,8 @@ const SK={
  speed:{b:9,k:1.045,c:20,g:1.95,max:32},price:{b:1,k:1.18,c:60,g:1.95,max:40},help:{b:.12,k:1.4,c:120,g:1.75,max:50},radar:{b:50,k:1.3,c:90,g:4,max:12},
  // rayon rétrécissant : un déchet occupe 1/shrink de sa place, donc la cale en contient shrink fois plus
  shrink:{b:1,k:1.03,c:70,g:2,max:20}};
+// coque vide : LIGHT de vitesse en plus, qui fond avec la charge jusqu'à la vitesse affichée à l'établi
+const LIGHT=.65;
 const SOFT={range:1,speed:1,wide:1,shrink:1};
 const BOAT=[40,1500,3.6e4,9e5,2.2e7,5.5e8,1.4e10],TOOL=[60,1900,4.5e4,1.1e6,2.7e7,6.6e8,1.7e10,1.2e11];
 const PERK=[[8,14],[20,14]];
@@ -93,9 +95,9 @@ class Core{
  buyG(id){const o=this.stock().find(o=>o.id===id);if(!o||o.own>=o.s||this.money<o.c)return false;this.money-=o.c;this.own[id]=o.s;this.g=gearOf(this.eq,this.own);this.calc();return true}
  step(dt,mx,mz,aim=null,boost=0){this.time+=dt;const l=Math.hypot(mx,mz),Z=this.cur;
   // la croûte épaisse englue le bateau : il faut se tailler un chenal
-  let th=0;const r=this.r()*.8;for(const[a,b]of[[0,0],[r,0],[-r,0],[0,r],[0,-r]])th=Math.max(th,this.at(this.x+a,this.z+b));this.stuck=th>.5;const gl=this.g.full==='speed',f=th>.5?(gl?.3:.13):th>.15?(gl?.8:.6):1,V=this.speed*f,e=1-Math.exp(-dt*(3.2-this.boat*.2));const m=l>1?1/l:1;this.vx+=(mx*m*V-this.vx)*e;this.vz+=(mz*m*V-this.vz)*e;
-  this.x+=this.vx*dt;this.z+=this.vz*dt;const d=Math.hypot(this.x,this.z),M=Z.R+34;this.edge=d>M-1;if(d>M){this.x*=M/d;this.z*=M/d}
-  this.bang=Math.max(0,(this.bang||0)-dt);this.collide(mx,mz,l,dt);this.shore(mx,mz,l,dt);
+  let th=0;const r=this.r()*.8;for(const[a,b]of[[0,0],[r,0],[-r,0],[0,r],[0,-r]])th=Math.max(th,this.at(this.x+a,this.z+b));this.stuck=th>.5;const gl=this.g.full==='speed',f=th>.5?(gl?.3:.13):th>.15?(gl?.8:.6):1,lt=this.light(mx,mz,l),V=this.speed*f*(1+lt),e=1-Math.exp(-dt*(3.2-this.boat*.2)*(1+.5*(1-this.load01())));const m=l>1?1/l:1;this.vx+=(mx*m*V-this.vx)*e;this.vz+=(mz*m*V-this.vz)*e;
+  // à grande vitesse, le trajet est découpé : on ne saute jamais par-dessus un obstacle
+  this.bang=Math.max(0,(this.bang||0)-dt);const n=Math.min(12,Math.max(1,Math.ceil(Math.hypot(this.vx,this.vz)*dt/(1.2+this.r()*.12)))),h=dt/n;for(let k=0;k<n;k++){this.x+=this.vx*h;this.z+=this.vz*h;const d=Math.hypot(this.x,this.z),M=Z.R+34;this.edge=d>M-1;if(d>M){this.x*=M/d;this.z*=M/d}this.collide(mx,mz,l,h);this.shore(mx,mz,l,h)}
   if(l>.1){const h=Math.atan2(mx,mz);this.head+=Math.atan2(Math.sin(h-this.head),Math.cos(h-this.head))*Math.min(1,dt*(5-this.boat*.4))}
   this.quay();
   this.dug.length=0;this.lock=false;this.take=0;if(aim===null)aim=this.auto();if(aim!==null)this.aim+=Math.atan2(Math.sin(aim-this.aim),Math.cos(aim-this.aim))*Math.min(1,dt*9);
@@ -104,15 +106,18 @@ class Core{
   if(this.help)this.team(dt);
   for(const o of this.tr)if(o.on&&o.zone===this.zone&&Z.D[o.c]<.05&&Math.hypot(o.x-this.x,o.z-this.z)<this.r()+9){o.on=0;let g=Math.max(40,this.sold*.04);const id=BOTTLE[o.id],[a,b]=this.give(id,o.zone);if(a===3)g*=3;this.money+=g;this.calc();this.ev.push({k:'loot',o,g,id,a,b})}
   Z.t=(Z.t||0)+dt;if(Z.t>1){Z.t=0;this.check()}}
+ load01(){return this.cap>0?Math.min(1,this.bag/this.cap):0}
+ // bonus de coque légère ; il s'efface quand la côte arrive droit devant, pour rester maniable
+ light(mx,mz,l){const b=LIGHT*(1-this.load01());if(l<.1||b<.01)return b;const D=6+this.r()+this.speed*.9;let k=1;for(const f of[.5,1]){const d=this.cur.sd(this.x+mx/l*D*f,this.z+mz/l*D*f)-this.r()*.5;k=Math.min(k,Math.max(0,Math.min(1,d/8)))}return b*k}
  alive(o){return o.k!=='gros'||this.cur.D[o.c]>.05}
  hit(x,z,m,mx,mz,l,dt){let dx=this.x-x,dz=this.z-z,d=Math.hypot(dx,dz);if(d>=m)return false;if(d<.01){dx=0;dz=1;d=1}return this.push(dx/d,dz/d,m-d,mx,mz,l,dt)}
  push(dx,dz,e,mx,mz,l,dt){const inn=-(this.vx*dx+this.vz*dz);this.x+=dx*Math.min(e,30*dt+.05+Math.max(0,inn)*dt);this.z+=dz*Math.min(e,30*dt+.05+Math.max(0,inn)*dt);if(inn>0){this.vx+=dx*inn;this.vz+=dz*inn}
   // glisse le long de l'obstacle au lieu de s'y coller
-  if(l>.1){const q=(mx*-dz+mz*dx)/l,s=Math.abs(q)<.5&&this.sd?this.sd:q>=0?1:-1,g=Math.max(0,-(mx*dx+mz*dz)/l)*this.speed*.55*dt;this.sd=s;this.sdt=.8;this.hits=.6;this.x+=-dz*s*g;this.z+=dx*s*g}
+  if(l>.1){const q=(mx*-dz+mz*dx)/l,s=this.sd&&(Math.abs(q)<.5||this.sdt>.8)?this.sd:q>=0?1:-1,g=Math.max(0,-(mx*dx+mz*dz)/l)*this.speed*.55*dt;this.sd=s;this.sdt=Math.max(this.sdt||0,.8);this.hits=.6;this.x+=-dz*s*g;this.z+=dx*s*g}
   if(inn>3&&!this.bang){this.bang=.8;this.ev.push({k:'bump',x:this.x-dx*this.r()*.6,z:this.z-dz*this.r()*.6})}return true}
  collide(mx,mz,l,dt){if((this.sdt=(this.sdt||0)-dt)<0)this.sd=0;
   // sécurité : 2 s à pousser contre un obstacle sans avancer, et on passe au travers un instant
-  if(this.ghost>0){this.ghost-=dt;return}if(!this.anc||l<.1||!(this.hits>0)||Math.hypot(this.x-this.anc[0],this.z-this.anc[1])>7)this.anc=[this.x,this.z,0];else if((this.anc[2]+=dt)>3){this.ghost=1.5;this.anc=null;this.gn=(this.gn||0)+1}this.hits=(this.hits||0)-dt;
+  if(this.ghost>0){this.ghost-=dt;return}if(!this.anc||l<.1||!(this.hits>0)||Math.hypot(this.x-this.anc[0],this.z-this.anc[1])>7)this.anc=[this.x,this.z,0];else if((this.anc[2]+=dt)>1.2&&!this.anc[3]){this.anc[3]=1;this.sd=-(this.sd||1);this.sdt=2.5}else if(this.anc[2]>6){this.ghost=1.5;this.anc=null;this.gn=(this.gn||0)+1}this.hits=(this.hits||0)-dt;
   const Z=this.cur,b=.5+this.r()*.5;for(const o of Z.obs)if(o.k==='gros'&&this.alive(o))this.hit(o.x,o.z,o.r*.85+b,mx,mz,l,dt);
   for(const s of Z.ships){let x,z,tx,tz;if(Z.route)[x,z,tx,tz]=Z.route.at(s.u);else{x=Math.cos(s.a)*s.rad;z=Math.sin(s.a)*s.rad;tx=-Math.sin(s.a);tz=Math.cos(s.a)}s.x=x;s.z=z;s.h=Math.atan2(tx,tz);const h=s.l*.33,near=Math.hypot(this.x-x,this.z-z)<s.l*.75+b+5;if(near&&s.go>.5)this.ev.push({k:'horn'});s.nr=near?(s.nr||0)+dt:Math.max(0,(s.nr||0)-dt);const av=Z.ships.some(o=>{if(o===s)return false;const g=Z.route?(((o.u-s.u)%Z.route.len)+Z.route.len)%Z.route.len:(((o.a-s.a)%TAU)+TAU)%TAU*s.rad;return g<(o.l+s.l)*.6+14}),w=av||near&&s.nr<3?0:near?.45:1;s.go+=(w-s.go)*Math.min(1,dt*2);if(near)s.go=Math.min(s.go,.45);if(Z.route)s.u+=s.w*s.go*dt;else s.a+=s.w*s.go*dt;for(const q of[-h,0,h])this.hit(x+tx*q,z+tz*q,s.l*.17+b,mx,mz,l,dt)}}
  // terre et quais : jamais traversables ; la proue et la poupe comptent aussi
@@ -134,4 +139,4 @@ class Core{
   this.Z.forEach(z=>this.done+=z.tot-z.left);this.g=gearOf(this.eq,this.own);this.calc();if(!(o.v>1)&&this.zone)this.put(0);const{p,d}=this.near();this.dock=p&&d<this.port()?p.k:-1}
 }
 const PI2=Math.PI*2,MOOR=[[-3.7,-16],[3.7,-19],[3.7,-12]]; // bateaux de pêche amarrés derrière le phare
-if(typeof module!=='undefined')module.exports={fbm,GN,GS,make2,Zone,Core,SK,SOFT,PERK,TOTAL,N,S,NZ,BOATR,MOOR};
+if(typeof module!=='undefined')module.exports={fbm,GN,GS,make2,Zone,Core,SK,SOFT,PERK,TOTAL,N,S,NZ,BOATR,MOOR,LIGHT};
