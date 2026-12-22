@@ -6,6 +6,7 @@ Prototypes de jeux 3D où il faut tout vider : on remplit son sac, on vend, on a
 |---|---|
 | `trois-mondes/` | Terre à vider (aliens), La maison du géant (fourmi), Où est mon os ? (chien) |
 | `ocean/` | Opération océan propre : dépolluer les océans, zone par zone |
+| `aspirateur/` | L'aspirateur trop loin : prototype de 15 à 20 minutes, de la maison au jardin |
 | `archives/six-jeux/` | Premier essai : six petites maquettes, abandonnées |
 
 ## Lancer un jeu
@@ -23,11 +24,12 @@ Puis ouvrir http://localhost:8000/ocean/ ou http://localhost:8000/trois-mondes/.
 ```sh
 cd trois-mondes && node bot.js alien 24   # ou fourmi, chien
 cd ocean && node bot.js
+cd aspirateur && node bot.js
 ```
 
 ## Idées à explorer
 
-- **L'aspirateur qui va trop loin** : un robot doit nettoyer une maison, puis le jardin, la ville, la planète et l'espace, car la saleté revient toujours de l'échelle du dessus.
+- **La suite de l'aspirateur** : après la maison et le jardin, la ville, la planète et l'espace, car la saleté revient toujours de l'échelle du dessus.
 - **Le chat qui pousse tout** : d'un verre sur la table jusqu'aux continents.
 - **Le monde en tricot** : tirer un fil et tout détricoter.
 - **Une seule pichenette** : préparer une réaction en chaîne, recommencer, faire mieux.
