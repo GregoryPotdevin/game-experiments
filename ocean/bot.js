@@ -1,0 +1,14 @@
+const {Core,SK,SOFT,PERK,TOTAL,N,NZ}=require('./core.js');const fs=require('fs');const c=new Core({hard:+process.argv[2]||0}),MAXH=+process.argv[3]||24,B=+process.env.BOOST||0,dt=.2;
+const marks=[5,15,30,60,120,180,240,300,360,420,480,540,600],out=[],b=[],t=[];let mi=0,home=false,goal=null,gt=0;const T0=Date.now();
+const rate=s=>s.price*(s.bag/(s.bag/s.power+2*(60+c.zone*30)/s.speed+3)*(1+.006*s.range+.25*s.wide)+s.help);
+function shop(){for(let g=0;g<300;g++){const V={};for(const k in SK)V[k]=c.val(k);const r0=rate(V);let best=null,bv=0;for(const k in SK){if(k==='radar'||c.lv[k]>=SK[k].max)continue;const w=(rate({...V,[k]:c.val(k,c.lv[k]+1)})-r0)/c.cost(k);if(w>bv){bv=w;best=[k]}const i=c.pk[k];if(i<2&&c.lv[k]>=PERK[i][0]){const w=(rate({...V,[k]:V[k]*(SOFT[k]?1.2:2)})-r0)/c.pcost(k,i);if(w>bv){bv=w;best=[k,i]}}}
+ let big=null;if(c.tool<8&&(c.tool<=c.boat||c.boat>6))big='tool';else if(c.boat<7)big='boat';if(big&&c.can(big)){c.buy(big);(big==='boat'?b:t).push(Math.round(c.time/60));goal=null;continue}
+ if(!best)return;const k=best.length>1?c.pcost(...best):c.cost(best[0]);if(big&&c.cost(big)<k*3&&c.cost(big)/r0<900)return;if(k>c.money)return;best.length>1?c.buyP(...best):c.buy(best[0])}}
+function ok(i){const z=c.Z[i];if(!c.open(i)||z.clean)return 0;let s=0;for(let q=0;q<N*N;q+=3)if(z.D[q]>0&&(c.tool>i||!z.H[q]))s+=z.D[q]*z.m*3;return s/z.tot}
+function pick(){const Z=c.cur,h=c.tool>c.zone;let m=1e9,g=null;for(let q=0;q<N*N;q++)if(Z.D[q]>.01&&(h||!Z.H[q])){const[x,z]=c.pos(q),d=Math.hypot(x-c.x,z-c.z)+Math.hypot(x,z)*.3-Z.D[q]*4;if(d<m){m=d;g={q,x,z}}}return g}
+while(c.time<MAXH*3600&&!c.fin){let mx=0,mz=0;if(c.bag>=c.cap*.999)home=true;if(home){if(c.bag===0){home=false;goal=null;shop();let q=c.zone,s=0;for(let i=0;i<NZ;i++)if(ok(i)>.03)q=i;if(ok(q)<=.03)for(let i=0;i<NZ;i++){const o=ok(i)*c.Z[i].tot;if(o>s){s=o;q=i}}if(q!==c.zone)c.go(q)}else{mx=-c.x;mz=-c.z}}
+ let aim=null;if(!home){if(!goal||c.cur.D[goal.q]<=.01||c.time-gt>40){goal=pick();gt=c.time}if(!goal){if(c.bag>0||!c.docked())home=true;else{shop();for(let i=NZ-1;i>=0;i--)if(ok(i)>.0005){c.go(i);break}}if(c.bag===0&&!c.docked()){mx=-c.x;mz=-c.z;home=false}}else{const dx=goal.x-c.x,dz=goal.z-c.z,d=Math.hypot(dx,dz);aim=Math.atan2(dx,dz);if(d>c.range*.6){mx=dx;mz=dz}}}
+ c.step(dt,mx,mz,aim,B);c.ev.length=0;if(c.time%30<dt)shop();
+ if(process.env.SAVE)for(const h of[1,2,5])if(c.time>=h*3600&&c.time<h*3600+dt){fs.mkdirSync('saves',{recursive:true});fs.writeFileSync(`saves/${h}.json`,c.save())}
+ while(mi<marks.length&&c.time>=marks[mi]*60)out.push(marks[mi++]+':'+(c.done/TOTAL*100).toPrecision(2)+'%');if(Date.now()-T0>50000){out.push('TEMPS LIMITE');break}}
+console.log(`dur ${process.argv[2]} boost ${B} fin ${c.fin} ${(c.time/3600).toFixed(2)}h ${(c.done/TOTAL*100).toFixed(3)}% [${(Date.now()-T0)/1000|0}s]\n  ${out.join(' ')}\n  bateaux ${b} | outils ${t} | zone ${c.zone} ${JSON.stringify(c.lv)}`);
