@@ -38,7 +38,7 @@ function tick(dt,menu){const c=S.c;S.t+=dt;let mx=(keys.r?1:0)-(keys.l?1:0)+J.m.
   if(e.k==='horn'&&S.t-(S.lh||-99)>12){S.lh=S.t;pop('POUUUET');say('Un capitaine pressé','Priorité aux gros ! …Bon, vas-y, passe. Bravo pour le ménage.')}
   if(e.k==='full')say('Odette la mouette',c.docked()?'La cale est pleine. Appuie sur « Vendre la cale ».':'La cale déborde ! Rentre à un phare pour vendre.');
   if(e.k==='loot'){G.burst(e.o.x,2,e.o.z,40,'#8dffc0');G.shock(e.o.x,e.o.z,5,'#8dffc0');won(e)}
-  if(e.k==='ami'){S.am+=e.n;S.ag+=e.g;S.ac=e.c;const[x,z]=c.pos(e.c),P=G.pals.filter(p=>p.o.visible);if(P.length){S.pn=((S.pn||0)+1)%P.length;if(!P[S.pn].job||G.t-P[S.pn].job.t>2.5)P[S.pn].job={x,z,t:G.t}}}
+  if(e.k==='ami'){S.am+=e.n;S.ag+=e.g;S.ac=e.c;const[x,z]=c.pos(e.c),P=G.pals.filter(p=>p.o.visible);if(P.length){S.pn=((S.pn||0)+1)%P.length;if(!P[S.pn].job||G.t-P[S.pn].job.t>4){const w=c.r()*1.6+30;let J=Math.hypot(x-c.x,z-c.z)<w?{x,z,t:G.t}:null;for(let q=0;q<30&&!J;q++){const a=Math.random()*6.283,r=9+Math.random()*(w-9),u=c.x+Math.cos(a)*r,v=c.z+Math.sin(a)*r;if(c.at(u,v)>.25)J={x:u,z:v,t:G.t}}P[S.pn].job=J}}}
   if(e.k==='zone')load('On lève l’ancre…',()=>{enter();saveNow()});
   if(e.k==='saut'){G.fx0=null;G.wt=[];G.dirt=1;pop(c.cur.ports[c.dock]?.n||c.near().p.n)}
   if(e.k==='clean'){say('Zone propre : '+ZONES[e.i].n,CLEANSAY[e.i]+' Tout se vend 15 % plus cher et tes amis marins travaillent mieux.',14);if(e.i===c.zone){G.burst(c.x,5,c.z,70,'#fff');pop('Zone propre !')}saveNow()}
