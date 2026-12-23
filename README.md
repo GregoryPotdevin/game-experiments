@@ -7,6 +7,7 @@ Prototypes de jeux 3D où il faut tout vider : on remplit son sac, on vend, on a
 | `trois-mondes/` | Terre à vider (aliens), La maison du géant (fourmi), Où est mon os ? (chien) |
 | `ocean/` | Opération océan propre : dépolluer les océans, zone par zone |
 | `aspirateur/` | L'aspirateur trop loin : la maison, puis le quartier et ses quatre maisons, environ 45 minutes |
+| `creuseur/` | Le Creuseur : pédaler sur un home trainer Bluetooth fait tourner la foreuse, première couche, environ 10 minutes |
 | `archives/six-jeux/` | Premier essai : six petites maquettes, abandonnées |
 
 ## Lancer un jeu
@@ -28,6 +29,17 @@ cd ocean && node bot.js
 cd aspirateur && node bot.js              # la maison
 cd aspirateur && node botq.js             # le quartier
 ```
+
+## Le Creuseur et le home trainer
+
+Un seul appareil suffit : la page, ouverte dans Chrome sur Android ou sur ordinateur, lit et freine le home trainer (Bluetooth FTMS), et se branche à la télé. Un capteur de puissance ou de cadence seul marche aussi, sans le freinage. Sans rien, une démo pédale toute seule ; flèches et espace pour piloter.
+
+```sh
+cd creuseur && node bot.js    # durée, avec sept cyclistes différents
+cd creuseur && node test.js   # liaison Bluetooth, avec un faux home trainer
+```
+
+Le dossier `creuseur/`, et lui seul, est publié sur GitHub Pages par `.github/workflows/creuseur.yml` à chaque changement sur `main`. À activer une fois dans Settings > Pages > Source > GitHub Actions.
 
 ## Idées à explorer
 

@@ -1,0 +1,29 @@
+# Publie uniquement le dossier creuseur/ sur GitHub Pages.
+# À activer une fois : Settings > Pages > Source > GitHub Actions.
+name: Publier Le Creuseur
+on:
+  push:
+    branches: [main]
+    paths: ['creuseur/**', '.github/workflows/creuseur.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: node creuseur/test.js && node creuseur/bot.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: creuseur
+      - id: d
+        uses: actions/deploy-pages@v4
