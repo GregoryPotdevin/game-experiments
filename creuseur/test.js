@@ -17,7 +17,7 @@ const flush=()=>new Promise(r=>setImmediate(r));
 (async()=>{
  // boucle complète : le cycliste garde sa cadence et son braquet, seul le freinage change son effort
  for(const [nom,ref,mul] of [['enfant',45,.55],['tranquille',110,1],['sportif',200,1.5]]){const f=fake(),tr=new BT.Trainer(()=>{});await tr.connect();assert.equal(tr.mode,'slope');assert.deepEqual(f.log.slice(0,2),[[0],[7]]);
-  const g=new Dig({ref,seed:.4});let sl=0,max=0,gr=[],te=[],jump=0,last=0;for(let i=0;i<20*60*10&&g.phase!=='end';i++){now.t+=50;if(i%10===0){const w=Math.max(8,mul*(62+22*sl)*(1+.05*Math.sin(i/90)));f.push(0x2AD2,hex(0x44,0,...le(2500),...le(156),...le(Math.round(w))))}
+  const g=new Dig({ref,seed:.4});let sl=0,max=0,gr=[],te=[],jump=0,last=0;for(let i=0;i<20*60*20&&g.phase!=='etape';i++){now.t+=50;if(i%10===0){const w=Math.max(8,mul*(62+22*sl)*(1+.05*Math.sin(i/90)));f.push(0x2AD2,hex(0x44,0,...le(2500),...le(156),...le(Math.round(w))))}
    const x=tr.read(g.ref);g.step(.05,x);tr.drive(.05,g.target(),g.e,x.cad,g.riding,g.ref);if(i%20===0)await flush();const s=f.log.filter(a=>a[0]===0x11).pop();if(s){sl=((s[3]|s[4]<<8)<<16>>16)/100;jump=Math.max(jump,Math.abs(sl-last));last=sl}
    if(g.cal>=75){max=Math.max(max,g.e);const T=g.t-(g.vt||0);if(g.phase==='dig')(g.vein.k==='granite'?gr:g.vein.k==='tendre'?te:[]).push(g.e)}if(g.choice)g.choose(g.veins.length%2?'granite':'tendre');const b=g.best();if(b)g.buy(b);g.ev.length=0}
   const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;console.log(nom.padEnd(11),`fin ${(g.t/60).toFixed(1)} min, repère ${Math.round(g.ref)} W, tendre ${avg(te).toFixed(2)}, granite ${avg(gr).toFixed(2)}, max ${max.toFixed(2)}, plus gros saut de pente ${jump.toFixed(1)} %`);
@@ -30,3 +30,6 @@ const flush=()=>new Promise(r=>setImmediate(r));
  // coupure puis retour
  const ev=[];f=fake();t=new BT.Trainer(s=>ev.push(s));await t.connect();f.dev.dispatchEvent(new Event('gattserverdisconnected'));await new Promise(r=>setTimeout(r,1100));assert.deepEqual(ev,['ready','lost','ready']);assert(t.on);
  console.log('Bluetooth : tout passe');process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
+// très longue partie, avec sauvegarde et reprise : rien ne déborde, et un étage ne devient ni éclair ni interminable
+{const {Dig,Rider}=require('./core.js');let g=new Dig({ref:110}),R=new Rider({}),n=0,lt=0,min=[];while(g.t<36e4){g.step(.4,R.step(.4,g.target()));const et=g.ev.some(e=>e.t==='etape');g.ev.length=0;if(et){min.push((g.t-lt)/60);lt=g.t;}if(g.choice)g.choose(g.choice[n++%3]);const b=g.best();if(b)g.buy(b);if(et)g=new Dig({save:JSON.parse(JSON.stringify(g.save()))})}
+const late=min.slice(6),a=Math.min(...late),b=Math.max(...late);require('assert')(Number.isFinite(g.money+g.load+g.acc+g.macc+g.speed)&&a>20&&b<90,`longue partie : ${a} à ${b} min`);console.log(`100 h de jeu : ${min.length} étages, de ${a.toFixed(0)} à ${b.toFixed(0)} min chacun après la Terre`)}

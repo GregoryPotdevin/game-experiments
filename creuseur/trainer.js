@@ -14,7 +14,7 @@ const enc={slope(p){const v=new DataView(new ArrayBuffer(7));v.setUint8(0,0x11);
  watts(w){const v=new DataView(new ArrayBuffer(3));v.setUint8(0,5);v.setInt16(1,Math.round(w),true);return v.buffer}};
 // Dosage du freinage, de 0 (roue libre) à 1. Monte lentement, relâche vite.
 class Brake{constructor(){this.L=.12}
- step(dt,target,e,cad,riding){let v=0;if(!riding||target===0)v=this.L>.08?-.3:0;else if(e>1.2)v=-.15;else if(cad<50)v=-.12;else if(target<0)v=this.L<.14?.03:-.03*(this.L>.16);else{const x=target-e;v=Math.abs(x)<.07?0:Math.max(-.09,Math.min(.055,x*.22))}
+ step(dt,target,e,cad,riding){let v=0;if(!riding||target===0)v=-.3;else if(e>1.2)v=-.15;else if(cad<50)v=-.12;else if(target<0)v=this.L<.14?.03:-.03*(this.L>.16);else{const x=target-e;v=Math.abs(x)<.07?0:Math.max(-.09,Math.min(.055,x*.22))}
   return this.L=Math.max(.05,Math.min(1,this.L+v*dt))}}
 class Trainer{
  constructor(cb){this.cb=cb;this.d={w:0,cad:0};this.at=0;this.brake=new Brake;this.mode=null;this.sent=null;this.sentAt=0;this.name='';this.on=false;this.bad={}}

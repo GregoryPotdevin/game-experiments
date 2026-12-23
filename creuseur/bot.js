@@ -1,9 +1,9 @@
-// Joue la couche en accéléré avec plusieurs cyclistes. Usage : node bot.js
-const {Dig,Rider,END,depth}=require('./core.js'),dt=.1,m=s=>(s/60).toFixed(1);
-for(const [n,start,r,f] of [['enfant',45,{ref:42,cad:66,jit:4}],['tranquille',110,{ref:115,cad:74}],['habitué',170,{ref:205,cad:88}],['profil mal choisi',170,{ref:90,cad:70}],['en pointillé',110,{ref:110,cad:72,jit:9,lazy:.4}],['ne touche à rien',110,{ref:110,cad:74},1],['force trop',110,{ref:110,cad:90,push:1.6}]]){
- const g=new Dig({ref:start,seed:.37}),R=new Rider(r);let buys=[],gap=0,last=0,maxE=0,think=0,i=0,ch={};
- while(g.phase!=='end'&&g.t<3600){const x=R.step(dt,g.target());if(r.push)x.w=R.ref*r.push;g.step(dt,x);if(g.cal>=75)maxE=Math.max(maxE,g.e);
-  for(const e of g.ev){if(['buy','found','vein','pause','elan'].includes(e.t)){gap=Math.max(gap,g.t-last);last=g.t}if(e.t==='buy')buys.push(e.d+'@'+m(g.t))}g.ev.length=0;
-  if(g.choice&&!f){const k=['tendre','granite','mystere'][i++%3];g.choose(k);ch[k]=1}
-  if((think-=dt)<0){think=f?6:3;const b=g.best();if(b)g.buy(b)}}
- console.log(n.padEnd(18),g.phase,m(g.t)+' min',`repère ${Math.round(g.ref)} W`,`effort max ${maxE.toFixed(2)}`,`gagné ${Math.round(g.total)}`,`achats ${buys.length}, 1er ${buys[0]}`,`plus long creux ${Math.round(gap)} s`,JSON.stringify(g.lv))}
+// Joue en accéléré. Usage : node bot.js. D'abord le premier étage avec plusieurs cyclistes, puis une très longue partie.
+const {Dig,Rider,start,layer,dist,depth}=require('./core.js'),m=s=>(s/60).toFixed(1);
+function play(ref0,r,{lazy=0,push=0,upto=1,dt=.1}={}){const g=new Dig({ref:ref0,seed:.37}),R=new Rider(r),o={gap:0,buys:0,lay:[],first:0,max:0,hid:0};let last=0,think=0,i=0,lt=0,n=0;
+ while(o.lay.length<upto&&g.t<4e5){const x=R.step(dt,g.target());if(push)x.w=R.ref*push;g.step(dt,x);if(g.cal>=75)o.max=Math.max(o.max,g.e);
+  for(const e of g.ev){if(['buy','found','vein','pause','elan','etape'].includes(e.t)){o.gap=Math.max(o.gap,g.t-last);last=g.t}if(e.t==='buy'){o.buys++;o.first||=g.t}if(e.t==='etape'){o.lay.push({n:layer(e.d).n,min:(g.t-lt)/60,lv:Object.values(g.lv).join('/'),bps:layer(e.d).rows*35/(g.t-lt)});lt=g.t}if(e.t==='stroke')o.hid=Math.max(o.hid,e.d.n)}g.ev.length=0;
+  if(g.choice&&!lazy)g.choose(g.phase==='etape'?g.choice[n++%3]:['tendre','granite','mystere'][i++%3]);if((think-=dt)<0){think=lazy?6:4;const b=g.best();if(b)g.buy(b)}}return[g,o]}
+for(const [n,s,r,f] of [['enfant',45,{ref:42,cad:66,jit:4}],['tranquille',110,{ref:115,cad:74}],['habitué',170,{ref:205,cad:88}],['profil mal choisi',170,{ref:90,cad:70}],['en pointillé',110,{ref:110,cad:72,jit:9,lazy:.4}],['ne touche à rien',110,{ref:110,cad:74},{lazy:1}],['force trop',110,{ref:110,cad:90},{push:1.6}]]){
+ const[g,o]=play(s,r,f);console.log(n.padEnd(18),m(g.t)+' min',`repère ${Math.round(g.ref)} W, effort max ${o.max.toFixed(2)}, ${o.buys} achats, 1er à ${m(o.first)}, creux ${Math.round(o.gap)} s`)}
+const[g,o]=play(110,{ref:115,cad:74},{upto:14});let h=0;for(const l of o.lay)console.log(l.n.padEnd(22),l.min.toFixed(0).padStart(4)+' min',(h+=l.min/60).toFixed(1).padStart(6)+' h au total',l.bps.toFixed(1)+' blocs/s',l.lv);console.log('plus long creux',Math.round(o.gap),'s ; blocs par coup de pédale, au plus',o.hid);
