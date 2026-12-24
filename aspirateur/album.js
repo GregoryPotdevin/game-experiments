@@ -50,7 +50,11 @@ const PICS=[
  {id:'v_roue',n:'La roue s’en va',d:'Elle tournait en rond depuis 1974. Elle avait envie de voir la mer.',i:'Au parc, quatre câbles retiennent quelque chose d’énorme',b:'moteur',c:(h,q,c)=>c&&c.lots[4]?.vu&&c.lots[4].ro.libre},
  {id:'v_strike',n:'Strike !',d:'Trois manèges d’un coup de roue. Je veux des chaussures de bowling.',i:'Fais tomber trois bâtiments avec la Grande Roue',b:'brosse',c:(h,q,c)=>c&&c.lots[4]?.vu&&c.lots[4].furn.filter(f=>f.cas&&f.T).length>2},
  {id:'v_zoo',n:'Tout le zoo',d:'39 animaux, un seul sac, aucune dispute.',i:'Rattrape tous les animaux échappés',b:'turbo',c:(h,q,c)=>c&&c.lots[4]?.vu&&c.lots[4].betes.every(b=>b.st==='sac')},
- {id:'v_parc',n:'Fermé pour cause de rien',d:'Il ne reste même pas la queue.',i:'Froussard-Land, jusqu’à la dernière barbe à papa',b:'gain',c:(h,q,c)=>c&&c.lots[4]?.done}];
+ {id:'v_parc',n:'Fermé pour cause de rien',d:'Il ne reste même pas la queue.',i:'Froussard-Land, jusqu’à la dernière barbe à papa',b:'gain',c:(h,q,c)=>c&&c.lots[4]?.done},
+ {id:'v_tour',n:'Par le bas',d:'Le dernier étage est devenu le premier. Félicitations à lui.',i:'À Grandeville, croque dix étages',b:'moteur',c:(h,q,c)=>c&&c.lots[5]?.vu&&(c.lots[5].nf||0)>9},
+ {id:'v_domino',n:'Dominos',d:'J’en ai poussé une. Les autres étaient d’accord.',i:'Fais tomber une tour sur une autre tour',b:'brosse',c:(h,q,c)=>c&&c.dom>1},
+ {id:'v_pointue',n:'La moins pointue',d:'Elle piquait un peu en descendant.',i:'La plus haute tour a un chapeau rouge',b:'turbo',c:(h,q,c)=>c&&c.lots[5]?.vu&&qOff(c,'tfus')},
+ {id:'v_centre',n:'Vue dégagée',d:'Du centre, on voit la mer. Et la mer. Et la mer.',i:'Grandeville, jusqu’au dernier tract',b:'gain',c:(h,q,c)=>c&&c.lots[5]?.done}];
 const AK='zouip-album-v1',AL=Object.assign({p:{},e:[],t:[],im:{}},store.get(AK)||{});let alT=0,alQ=[],alV='photos',polT=0,alPend=null;
 // place insuffisante : on garde les photos gagnées, on lâche les images les plus anciennes
 function alSave(){for(let k=0;k<40;k++){if(store.set(AK,AL))return;const a=Object.keys(AL.im);if(!a.length)return;for(const i of a.slice(0,4))delete AL.im[i]}}
