@@ -46,7 +46,11 @@ const PICS=[
  {id:'v_wagon',n:'Le dernier wagon',d:'Il était à la queue. Moi aussi, mais plus vite.',i:'À la gare, rattrape un train par-derrière',b:'moteur',c:(h,q,c)=>c&&c.lots[3]?.vu&&c.lots[3].trains.some(t=>t.left<t.w)},
  {id:'v_train',n:'Train complet',d:'Loco comprise. Le conducteur fait tchou tout seul.',i:'Avale un train jusqu’à la locomotive',b:'brosse',c:(h,q,c)=>c&&c.lots[3]?.vu&&c.lots[3].trains.some(t=>!t.left)},
  {id:'v_gare',n:'La grande gare',d:'Je l’ai avalée à 8 h 12. Pile.',i:'Deviens assez gros pour la plus grande maison des trains',b:'turbo',c:(h,q,c)=>c&&c.lots[3]?.vu&&qOff(c,'gare')},
- {id:'v_rails',n:'Plus un retard',d:'Plus un train non plus.',i:'Retard-les-Rails, jusqu’au dernier rail',b:'gain',c:(h,q,c)=>c&&c.lots[3]?.done}];
+ {id:'v_rails',n:'Plus un retard',d:'Plus un train non plus.',i:'Retard-les-Rails, jusqu’au dernier rail',b:'gain',c:(h,q,c)=>c&&c.lots[3]?.done},
+ {id:'v_roue',n:'La roue s’en va',d:'Elle tournait en rond depuis 1974. Elle avait envie de voir la mer.',i:'Au parc, quatre câbles retiennent quelque chose d’énorme',b:'moteur',c:(h,q,c)=>c&&c.lots[4]?.vu&&c.lots[4].ro.libre},
+ {id:'v_strike',n:'Strike !',d:'Trois manèges d’un coup de roue. Je veux des chaussures de bowling.',i:'Fais tomber trois bâtiments avec la Grande Roue',b:'brosse',c:(h,q,c)=>c&&c.lots[4]?.vu&&c.lots[4].furn.filter(f=>f.cas&&f.T).length>2},
+ {id:'v_zoo',n:'Tout le zoo',d:'39 animaux, un seul sac, aucune dispute.',i:'Rattrape tous les animaux échappés',b:'turbo',c:(h,q,c)=>c&&c.lots[4]?.vu&&c.lots[4].betes.every(b=>b.st==='sac')},
+ {id:'v_parc',n:'Fermé pour cause de rien',d:'Il ne reste même pas la queue.',i:'Froussard-Land, jusqu’à la dernière barbe à papa',b:'gain',c:(h,q,c)=>c&&c.lots[4]?.done}];
 const AK='zouip-album-v1',AL=Object.assign({p:{},e:[],t:[],im:{}},store.get(AK)||{});let alT=0,alQ=[],alV='photos',polT=0,alPend=null;
 // place insuffisante : on garde les photos gagnées, on lâche les images les plus anciennes
 function alSave(){for(let k=0;k<40;k++){if(store.set(AK,AL))return;const a=Object.keys(AL.im);if(!a.length)return;for(const i of a.slice(0,4))delete AL.im[i]}}

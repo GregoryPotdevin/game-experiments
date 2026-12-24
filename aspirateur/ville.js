@@ -110,7 +110,7 @@ class City{
  sees(o,w=o.w||0,d=o.d||0){const u=clamp(this.x,o.x-w/2,o.x+w/2),v=clamp(this.z,o.z-d/2,o.z+d/2);const L=this._S.filter(s=>s.on&&s!==o.s);return!crossed(L,this.x,this.z,u,v)}
  // --- pilote auto et robot de test
  seek(){this.fresh();const o=this.lot,mk=this.mk&&this.mk.length===this.g.length?this.mk:(this.mk=new Uint8Array(this.g.length));mk.fill(0);let any=0;const s=.4,put=(x,z,r)=>{const n=Math.ceil(r/s);for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++)if((i*i+j*j)*s*s<=r*r)mk[this.gi(x+i*s,z+j*s)]=1;any=1},w=this.val('brosse')*this.K*.42;
-  if(!o.done){const J=o.left>900?3:1;for(let i=0;i<o.m.length;i+=J)if((o.m[i]>=.2||o.p&&o.p[i]>=.2)&&o.cov[i]<0){const[x,z]=this.at(o,i),k=this.gi(x,z);if(!this.g[k]){mk[k]=1;any=1}else if(o.left<900||i%7===0)put(x,z,w)}
+  if(!o.done&&!(this.evi&&this.evi.t>this.t)&&DIST[o.id]?.tot?.(this,o,put))any=1;else if(!o.done){const J=o.left>900?3:1;for(let i=0;i<o.m.length;i+=J)if((o.m[i]>=.2||o.p&&o.p[i]>=.2)&&o.cov[i]<0){const[x,z]=this.at(o,i),k=this.gi(x,z);if(!this.g[k]){mk[k]=1;any=1}else if(o.left<900||i%7===0)put(x,z,w)}
    const X=DIST[o.id];if(X?.seek?.(this,o,put))any=1;const E=this.rad+.24*this.K;for(const f of o.furn)if(f.on&&o.g>=f.need&&!X?.skip?.(this,o,f)){if(f.k==='halle'){put(f.x,f.z,1.6);continue}const r=E*.96;for(let z=f.z-f.d/2-r;z<=f.z+f.d/2+r;z+=s)for(let x=f.x-f.w/2-r;x<=f.x+f.w/2+r;x+=s)if(Math.hypot(Math.max(0,Math.abs(x-f.x)-f.w/2),Math.max(0,Math.abs(z-f.z)-f.d/2))<r)mk[this.gi(x,z)]=1;any=1}
    for(const b of this.fruits)if(b.on&&b.l===o.i)put(b.x,b.z,this.rad+.3*this.K*(b.gros?.2:1));if(o.i===0)for(const p of this.folk)if(p.st!=='dort'&&p.st!=='sac')put(p.x,p.z,this.rad+.4);if(o.i===1)for(const p of this.pig)if(p.st!=='sac'&&p.y<.4)put(p.x,p.z,this.rad+.4)}
   else{const n=this.lots[o.i+1];if(!n)return null;put(n.r[0]+4,n.z0+n.ponts[0][1],1)}
@@ -142,8 +142,8 @@ class City{
   if(f.row===undefined)return;
   // la file : les voisines sont déracinées un instant, on peut avaler tout le rang d'une traite
   this.ch=this.t-this.chT<5.5&&this.chR===f.row?this.ch+1:1;this.chT=this.t;this.chR=f.row;for(const h of o.furn)if(h.on&&h.row===f.row&&Math.abs(h.ix-f.ix)===1)h.loose=5.5;if(this.ch>1){const v=5*this.ch;this.gain(v,'Files');this.ev.push({k:'file',n:this.ch,v,x:f.x,z:f.z})}
-  if(!o.furn.some(h=>h.on&&h.row===f.row))this.ev.push({k:'rang',r:f.row,n:this.ch});
-  let n=0;for(const p of this.folk){if(p.h===f&&p.st==='dort'){p.st='crie';p.t=.9+p.j*.25;p.x=f.x+(p.j?.5:-.5);p.z=f.z+f.f*.5;p.a=f.f>0?0:Math.PI}else if(p.tg===f&&p.st==='tient'){p.p=.35;p.st='sac0';n++}}f.hold=0;if(n)this.ev.push({k:'grappe',n,x:f.x,z:f.z});else this.ev.push({k:'reveil',x:f.x,z:f.z,i:f.i})}
+  if(!o.furn.some(h=>h.on&&h.row===f.row))this.ev.push({k:'rang',l:o.i,r:f.row,n:this.ch});
+  let n=0;for(const p of this.folk){if(p.h===f&&p.st==='dort'){p.st='crie';p.t=.9+p.j*.25;p.x=f.x+(p.j?.5:-.5);p.z=f.z+f.f*.5;p.a=f.f>0?0:Math.PI}else if(p.tg===f&&p.st==='tient'){p.p=.35;p.st='sac0';n++}}f.hold=0;if(o.i)return;if(n)this.ev.push({k:'grappe',n,x:f.x,z:f.z});else this.ev.push({k:'reveil',x:f.x,z:f.z,i:f.i})}
  // --- les habitants : ils crient, courent retenir la maison voisine, et partent dans le sac avec elle
  pyjamas(dt){const o=this.lots[0],D=p=>Math.hypot(p.x-this.x,p.z-this.z);for(const f of o.furn)if(f.hold)f.hold=0;for(const p of this.folk){if(p.st==='dort'||p.st==='sac')continue;const d=D(p);
    if(p.p>0||p.st==='sac0'||d<this.rad+.32*this.K&&p.st!=='crie'&&this.sees(p)){p.p+=dt*1.9;const k=Math.min(1,dt*(3+p.p*9));p.x+=(this.x-p.x)*k;p.z+=(this.z-p.z)*k;if(p.p>=1){p.st='sac';this.gain(3,'Habitants');this.ev.push({k:'pyj',n:this.folk.filter(q=>q.st==='sac').length,p})}continue}
