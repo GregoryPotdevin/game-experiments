@@ -20,7 +20,7 @@ function eventsV(){const c=S.c,K=c.K,lab=(h,o,y=2.6,k)=>label(h,V(o.x,y,o.z),k);
   else if(k==='fiente'){note(500,0,.08,'sine',.08,140);puff(e.x,.2,e.z,4,1.5,.3,'#f4f1e4')}
   else if(k==='gobe'){if(Math.random()<.4)note(700,0,.05,'sine',.05,400)}
   else if(k==='dash'){SFX.dash();puff(c.x-Math.sin(c.a)*c.rad,.2,c.z-Math.cos(c.a)*c.rad,16,6,.9)}
-  else if(k==='enter'){const L=c.lots[e.l];if(e.l||S.seen.vin){big(L.n,L.s);if(!$('#toast').hidden)toastT=0;toastT=Math.max(toastT,0)};S.seen.vin=1;save()}
+  else if(k==='enter'){const L=c.lots[e.l];toastQ.length=0;toastT=0;$('#toast').hidden=true;if(e.l||S.seen.vin){big(L.n,L.s);if(!$('#toast').hidden)toastT=0;toastT=Math.max(toastT,0)};S.seen.vin=1;save()}
   else if(k==='zone'){SFX.ok();const Z=c.lots[e.l].zones[e.i];earn(Z.n+' : propre',e.v);party(c,Z.r,40)}
   else if(k==='lot'){const L=c.lots[e.l],r=c.rad;SFX.ok();SFX.grow(2);if(!e.l)S.seen.vb1=1;else if(e.l===1)S.seen.vb2=1;for(let i=0;i<120;i++)puff(c.x+rnd(-6,6),1,c.z+rnd(-6,6),1,6,.7,['#ffbe1a','#fff6cf','#5df0c2','#ff8a5c'][i%4],2.4);big(L.n+' : 100 %',c.lots[e.l+1]?'Le pont s’abaisse':'');earn(L.n+' : propre',e.v);if(!e.l)msg('traversin','Je vous préviens, j’écris au maire. Vous avez un stylo ? Il y a du courrier, dans ce sac ?',{id:'vl0'});else if(e.l>1)VEV.fini?.(e.l);else msg('pigeon','Rrrou. Bon. Il y a des miettes, dans le sac ? Alors on ne se plaint pas.',{id:'vl1'});save()}
   else if(k==='fin'){setTimeout(()=>{if(S.phase==='ville'){$('#fin').hidden=false;save()}},calm?1500:4200)}
