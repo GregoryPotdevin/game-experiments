@@ -42,7 +42,11 @@ const PICS=[
  {id:'v_pile',n:'Patatras',d:'Trois conteneurs, un crachat. Je suis très propre, sinon.',i:'Bois au port, puis vise une pile',b:'brosse',c:(h,q,c)=>c&&c.lots[2]?.furn.some(f=>f.tb)},
  {id:'v_vide',n:'Le port est vide',d:'J’ai un peu envie d’aller aux toilettes.',i:'Bois le bassin jusqu’à la dernière goutte',b:'gain',c:(h,q,c)=>c&&c.lots[2]&&c.lots[2].vu&&c.lots[2].vol<=0},
  {id:'v_canard',n:'Michel',d:'Il fait couic. C’est maintenant moi qui fais couic.',i:'Il flotte au milieu du port, et il est jaune',b:'turbo',c:(h,q,c)=>c&&c.lots[2]?.vu&&qOff(c,'canard')},
- {id:'v_port',n:'Terminus, plus de port',d:'Même la bonde est partie.',i:'Port-Baignoire, du quai jusqu’au fond',b:'moteur',c:(h,q,c)=>c&&c.lots[2]?.done}];
+ {id:'v_port',n:'Terminus, plus de port',d:'Même la bonde est partie.',i:'Port-Baignoire, du quai jusqu’au fond',b:'moteur',c:(h,q,c)=>c&&c.lots[2]?.done},
+ {id:'v_wagon',n:'Le dernier wagon',d:'Il était à la queue. Moi aussi, mais plus vite.',i:'À la gare, rattrape un train par-derrière',b:'moteur',c:(h,q,c)=>c&&c.lots[3]?.vu&&c.lots[3].trains.some(t=>t.left<t.w)},
+ {id:'v_train',n:'Train complet',d:'Loco comprise. Le conducteur fait tchou tout seul.',i:'Avale un train jusqu’à la locomotive',b:'brosse',c:(h,q,c)=>c&&c.lots[3]?.vu&&c.lots[3].trains.some(t=>!t.left)},
+ {id:'v_gare',n:'La grande gare',d:'Je l’ai avalée à 8 h 12. Pile.',i:'Deviens assez gros pour la plus grande maison des trains',b:'turbo',c:(h,q,c)=>c&&c.lots[3]?.vu&&qOff(c,'gare')},
+ {id:'v_rails',n:'Plus un retard',d:'Plus un train non plus.',i:'Retard-les-Rails, jusqu’au dernier rail',b:'gain',c:(h,q,c)=>c&&c.lots[3]?.done}];
 const AK='zouip-album-v1',AL=Object.assign({p:{},e:[],t:[],im:{}},store.get(AK)||{});let alT=0,alQ=[],alV='photos',polT=0,alPend=null;
 // place insuffisante : on garde les photos gagnées, on lâche les images les plus anciennes
 function alSave(){for(let k=0;k<40;k++){if(store.set(AK,AL))return;const a=Object.keys(AL.im);if(!a.length)return;for(const i of a.slice(0,4))delete AL.im[i]}}
