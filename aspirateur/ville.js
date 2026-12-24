@@ -83,7 +83,7 @@ class City{
  zoneAt(o,x,z){const i=o.zones.findIndex(q=>x>=q.r[0]&&x<q.r[2]&&z>=q.r[1]&&z<q.r[3]);return i<0?0:i}
  // parapets des quais, ouverts aux ponts ; chaque pont a sa barrière
  bord(o){const W=[],[x0,z0,x1,z1]=o.r,t=1,add=(a,b,c,d,x)=>W.push({x:(a+c)/2,z:(b+d)/2,w:c-a,d:d-b,on:1,...x}),side=(x,s)=>{const P=o.ponts.filter(p=>s<0?p[0]<0:p[0]>0).map(p=>[p[1]+o.z0,(p[2]||VPONT)/2]).sort((a,b)=>a[0]-b[0]);let z=z0-t;for(const[p,l]of P){add(x-(s<0?t:0),z,x+(s<0?0:t),p-l);z=p+l}add(x-(s<0?t:0),z,x+(s<0?0:t),z1+t)};
-  add(x0-t,z0-t,x1+t,z0);add(x0-t,z1,x1+t,z1+t);side(x0,-1);side(x1,1);for(const p of o.ponts)if(p[0]>0){const z=p[1]+o.z0,l=(p[2]||VPONT)/2;add(x1,z-l-1,x1+12,z-l);add(x1,z+l,x1+12,z+l+1);o.gate={x:x1+.4,z,w:.8,d:l*2,on:1};W.push(o.gate)}return W}
+  add(x0-t,z0-t,x1+t,z0);add(x0-t,z1,x1+t,z1+t);side(x0,-1);side(x1,1);for(const p of o.ponts)if(p[0]>0){const z=p[1]+o.z0,l=(p[2]||VPONT)/2;add(x1,z-l-1,x1+12,z-l);add(x1,z+l,x1+12,z+l+1);o.gate={x:x1+.4,z,w:.8,d:l*2,on:1};W.push(o.gate)}if(!o.gate)o.gate={on:1};return W}
  // --- grandir : la taille suit ce qui a été avalé dans le quartier
  get size(){return this.rad/.19}get K(){return this.rad/.304}
  cur(){return this.lots.find(o=>!o.done)||this.lots[this.lots.length-1]}
@@ -127,7 +127,7 @@ class City{
  clean(dt){const o=this.lot,c=o.c,K=this.K,fin=this.fin=this.finish(),hz=this.here(),fz=fin?o.zones[hz]:null;this.ft=fin&&fz===this.fr&&fz.acc>.95?(this.ft||0)+dt:0;this.fr=fz;const w=Math.max(this.val('brosse')*K/2,this.rad*1.12),last=fin&&fz.left<=fz.nc*.01,R=Math.max(w+.2,this.val('turbo')*K*1.15)+(fin?last?70:K*(.5+Math.min(2,Math.max(0,this.ft-6)*.1)):0),n=Math.ceil(R/c),cx=Math.floor((this.x-o.x0)/c),cz=Math.floor((this.z-o.z0)/c),B=this._S.filter(s=>s.on&&(s.w>.45||s.d>.45)&&Math.abs(s.x-this.x)<s.w/2+R&&Math.abs(s.z-this.z)<s.d/2+R),mr=[.9,3,9][this.lv.mop];let g=0,gp=0;
   for(let j=Math.max(-n,-cz);j<=n&&cz+j<o.nz;j++)for(let i=Math.max(-n,-cx);i<=n&&cx+i<o.nx;i++){const d=Math.hypot(i,j)*c;if(d>R)continue;const e=(cz+j)*o.nx+cx+i;if(o.cov[e]>=0)continue;const a=o.m[e],p=o.p?o.p[e]:0;if(!a&&!p)continue;if(last&&d>w+K*2&&o.zi[e]!==hz)continue;if(d>this.rad&&B.length&&!last){const[u,v]=this.at(o,e);if(crossed(B,this.x,this.z,u,v))continue}
    if(a>0){let q=Math.min(a,d<w?dt*15:fin?dt*3.5:dt*.42*(1-(d-w)/(R-w+.01)*.6));if(a-q<=.2)q=a;o.m[e]=a-q;g+=q}if(p>0&&(d<w||fin)){let q=Math.min(p,dt*(d<w?mr:mr*.5));if(p-q<=.2)q=p;o.p[e]=p-q;gp+=q}}
-  const s=c*c;this.take=(g+gp)/dt*s*.05;if(g+gp>0){o.eatD=(o.eatD||0)+g+gp;o.dirt0Eat=Math.min(o.M*.3,o.eatD*o.mc);this.gain((g+gp)*s*[.42,.34,.3,.28,.26,.24][o.i]);o.chg=1}}
+  const s=c*c;this.take=(g+gp)/dt*s*.05;if(g+gp>0){o.eatD=(o.eatD||0)+g+gp;o.dirt0Eat=Math.min(o.M*.3,o.eatD*o.mc);this.gain((g+gp)*s*[.42,.34,.3,.28,.26,.24,.22][o.i]);o.chg=1}}
  gain(v,k='Sol'){v*=this.bo.gain||1;this.bolts+=v;this.got+=v;this.src[k]=(this.src[k]||0)+v}
  // salit en puisant dans une réserve déjà comptée : le pourcentage ne redescend jamais
  soil(o,x,z,r,max,sticky){const c=o.c,n=Math.ceil(r/c),A=sticky?o.p:o.m;let t=0;for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const d=Math.hypot(i,j)*c;if(d>r)continue;const e=this.cell(o,x+i*c,z+j*c);if(e<0||o.cov[e]>=0)continue;const[u,v]=this.at(o,e);if(u<o.r[0]+.35||v<o.r[1]+.35||u>o.r[2]-.35||v>o.r[3]-.35)continue;const q=Math.min(1-A[e],1-d/r*.5,max-t);if(q>0&&A[e]+q>=.25){A[e]+=q;t+=q}}o.res=Math.max(0,o.res-t);o.chg=1;return t}

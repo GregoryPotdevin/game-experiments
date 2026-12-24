@@ -54,7 +54,11 @@ const PICS=[
  {id:'v_tour',n:'Par le bas',d:'Le dernier étage est devenu le premier. Félicitations à lui.',i:'À Grandeville, croque dix étages',b:'moteur',c:(h,q,c)=>c&&c.lots[5]?.vu&&(c.lots[5].nf||0)>9},
  {id:'v_domino',n:'Dominos',d:'J’en ai poussé une. Les autres étaient d’accord.',i:'Fais tomber une tour sur une autre tour',b:'brosse',c:(h,q,c)=>c&&c.dom>1},
  {id:'v_pointue',n:'La moins pointue',d:'Elle piquait un peu en descendant.',i:'La plus haute tour a un chapeau rouge',b:'turbo',c:(h,q,c)=>c&&c.lots[5]?.vu&&qOff(c,'tfus')},
- {id:'v_centre',n:'Vue dégagée',d:'Du centre, on voit la mer. Et la mer. Et la mer.',i:'Grandeville, jusqu’au dernier tract',b:'gain',c:(h,q,c)=>c&&c.lots[5]?.done}];
+ {id:'v_centre',n:'Vue dégagée',d:'Du centre, on voit la mer. Et la mer. Et la mer.',i:'Grandeville, jusqu’au dernier tract',b:'gain',c:(h,q,c)=>c&&c.lots[5]?.done},
+ {id:'v_piece',n:'Pièce détachée',d:'Elle n’en avait plus besoin. Moi non plus.',i:'Place de la Mairie, arrache une première pièce',b:'moteur',c:(h,q,c)=>c&&c.lots[6]?.vu&&c.lots[6].gb.n>0},
+ {id:'v_demonte',n:'Balayeuse en kit',d:'Neuf pièces, aucune notice.',i:'Démonte toute la Grande Balayeuse',b:'brosse',c:(h,q,c)=>c&&c.lots[6]?.vu&&c.lots[6].gb.st==='fini'},
+ {id:'v_maire',n:'Le maire au balcon',d:'Il salue. Il salue encore. Il est dans le sac.',i:'Avale la mairie et son maire',b:'turbo',c:(h,q,c)=>c&&c.lots[6]?.vu&&qOff(c,'hotel')},
+ {id:'v_ville',n:'Une miette',d:'C’était la ville. Elle avait un goût de brioche.',i:'Finis la ville entière, puis recule un peu',b:'gain',c:(h,q,c)=>c&&S.seen.planete}];
 const AK='zouip-album-v1',AL=Object.assign({p:{},e:[],t:[],im:{}},store.get(AK)||{});let alT=0,alQ=[],alV='photos',polT=0,alPend=null;
 // place insuffisante : on garde les photos gagnées, on lâche les images les plus anciennes
 function alSave(){for(let k=0;k<40;k++){if(store.set(AK,AL))return;const a=Object.keys(AL.im);if(!a.length)return;for(const i of a.slice(0,4))delete AL.im[i]}}
