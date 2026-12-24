@@ -6,7 +6,7 @@ Prototypes de jeux 3D où il faut tout vider : on remplit son sac, on vend, on a
 |---|---|
 | `trois-mondes/` | Terre à vider (aliens), La maison du géant (fourmi), Où est mon os ? (chien) |
 | `ocean/` | Opération océan propre : dépolluer les océans, zone par zone |
-| `aspirateur/` | L'aspirateur trop loin : la maison, puis le quartier et ses quatre maisons, environ 45 minutes |
+| `aspirateur/` | L'aspirateur trop loin : la maison, le quartier, puis la ville (banlieue, marché, port ; la suite arrive) |
 | `creuseur/` | Le Creuseur : pédaler sur un home trainer Bluetooth fait tourner la foreuse, dent pour dent. Descente sans fin : la Terre, la Lune, Mars, puis des mondes inventés |
 | `archives/six-jeux/` | Premier essai : six petites maquettes, abandonnées |
 
@@ -28,6 +28,7 @@ cd trois-mondes && node bot.js fourmi 24   # ou chien
 cd ocean && node bot.js
 cd aspirateur && node bot.js              # la maison
 cd aspirateur && node botq.js             # le quartier
+cd aspirateur && node botv.js             # la ville
 ```
 
 ## Le Creuseur et le home trainer

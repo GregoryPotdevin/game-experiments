@@ -38,7 +38,11 @@ const PICS=[
  {id:'v_pasteque',n:'Salade de fruits',d:'La pastèque a fait « splatch ». J’ai fait « miam ».',i:'Un gros fruit, un peu d’élan',b:'brosse',c:(h,q,c)=>c&&S.seen.pas},
  {id:'v_halle',n:'Un toit de verre',d:'Fragile. C’était écrit dessus.',i:'Les grandes halles, quand tu seras assez grand',b:'gain',c:(h,q,c)=>c&&qOff(c,'halle')},
  {id:'v_pigeons',n:'Un, deux, trois, soleil',d:'Seize pigeons. Ils trichent tous.',i:'Attrape tous les pigeons du marché',b:'moteur',c:(h,q,c)=>c&&c.pig.every(p=>p.st==='sac')},
- {id:'v_marche',n:'Fin du marché',d:'Tout doit disparaître. C’est fait.',i:'Les Grandes Halles, jusqu’au dernier noyau',b:'turbo',c:(h,q,c)=>c&&c.lots[1].done}];
+ {id:'v_marche',n:'Fin du marché',d:'Tout doit disparaître. C’est fait.',i:'Les Grandes Halles, jusqu’au dernier noyau',b:'turbo',c:(h,q,c)=>c&&c.lots[1].done},
+ {id:'v_pile',n:'Patatras',d:'Trois conteneurs, un crachat. Je suis très propre, sinon.',i:'Bois au port, puis vise une pile',b:'brosse',c:(h,q,c)=>c&&c.lots[2]?.furn.some(f=>f.tb)},
+ {id:'v_vide',n:'Le port est vide',d:'J’ai un peu envie d’aller aux toilettes.',i:'Bois le bassin jusqu’à la dernière goutte',b:'gain',c:(h,q,c)=>c&&c.lots[2]&&c.lots[2].vu&&c.lots[2].vol<=0},
+ {id:'v_canard',n:'Michel',d:'Il fait couic. C’est maintenant moi qui fais couic.',i:'Il flotte au milieu du port, et il est jaune',b:'turbo',c:(h,q,c)=>c&&c.lots[2]?.vu&&qOff(c,'canard')},
+ {id:'v_port',n:'Terminus, plus de port',d:'Même la bonde est partie.',i:'Port-Baignoire, du quai jusqu’au fond',b:'moteur',c:(h,q,c)=>c&&c.lots[2]?.done}];
 const AK='zouip-album-v1',AL=Object.assign({p:{},e:[],t:[],im:{}},store.get(AK)||{});let alT=0,alQ=[],alV='photos',polT=0,alPend=null;
 // place insuffisante : on garde les photos gagnées, on lâche les images les plus anciennes
 function alSave(){for(let k=0;k<40;k++){if(store.set(AK,AL))return;const a=Object.keys(AL.im);if(!a.length)return;for(const i of a.slice(0,4))delete AL.im[i]}}
